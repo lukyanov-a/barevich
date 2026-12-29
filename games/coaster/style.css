@@ -1,0 +1,32 @@
+*{box-sizing:border-box}
+body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#160a09;overflow:hidden}
+body:before{content:'';position:fixed;inset:-45px;background:url(../../assets/coaster/Стол.png) center/cover;filter:blur(20px) brightness(.35)}
+main{
+  position:relative;display:grid;place-items:center;width:100vw;height:var(--field-height);
+  background:url(../../assets/coaster/Стол.png) center/contain no-repeat;cursor:crosshair;user-select:none;touch-action:none
+}
+canvas{display:block;width:min(100vw,calc(var(--field-height)*1672/941));height:auto}
+/* Отсчёт над столом оставляет поле свободным для жестов. */
+#countdown{
+  position:absolute;top:32%;left:50%;translate:-50% -50%;pointer-events:none;user-select:none;
+  font:400 clamp(44px,12vmin,112px)/1 Impact,"Arial Narrow",sans-serif;
+  text-align:center;color:#fff4bb;text-shadow:0 .04em #8c3709,0 .08em .06em #1d0703;
+  background:radial-gradient(circle at 50% 30%,#994010,#391209 67%);
+  border:.04em solid #ffc450;border-radius:50%;
+  box-shadow:inset 0 0 0 .04em #321004,inset 0 0 0 .055em #ffcd69,0 .05em 0 #421402,0 0 .4em #ff9a1880
+}
+#countdown:not(.go):not([hidden]){
+  display:grid;place-items:center;width:1.45em;aspect-ratio:1;text-box:trim-both cap alphabetic
+}
+#countdown.go{
+  border-radius:.2em;transform:rotate(-4deg);font-style:italic;font-size:clamp(34px,8vmin,84px);
+  padding:.2em .48em .24em .4em;letter-spacing:.04em
+}
+@media(orientation:portrait){#countdown{top:calc(50% - 18vw)}}
+button{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button:active{scale:.97}
+button:hover:enabled{filter:brightness(1.16)}
+:focus-visible{outline:3px solid white;outline-offset:4px}
+dialog p{white-space:pre-line}
+dialog small{color:#ffcf77;text-transform:uppercase;letter-spacing:.11em}
+#lobby:not([hidden])~main{display:none}

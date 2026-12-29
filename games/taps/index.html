@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Четыре крана · Баревич</title>
+<link rel="stylesheet" href="bar.css">
+<link rel="stylesheet" href="../../shared/pad.css">
+</head>
+<link rel="stylesheet" href="../../shared/loading.css">
+<body>
+<script src="../../shared/loading.js"></script>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="play" viewBox="0 0 24 24"><path d="M5 2L22 12 5 22Z" fill="currentColor"/></symbol>
+<symbol id="snd" viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor"/><path d="M16 8Q20 12 16 16M19 4Q27 12 19 20" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+<symbol id="muted" viewBox="0 0 24 24"><path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor"/><path d="M15 9L22 16M22 9L15 16" stroke="currentColor" stroke-width="2.4"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M5 3V21M18 3V21" stroke="currentColor" stroke-width="6"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M8 3L17 12 8 21" fill="none" stroke="currentColor" stroke-width="4"/></symbol>
+<symbol id="cup" viewBox="0 0 24 24"><path d="M5 2H19V5H23C23 12 20 13 16 14Q13 15 13 19H18V22H6V19H11Q11 15 8 14C4 13 1 12 1 5H5ZM5 7H3Q4 11 6 11ZM19 7H21Q20 11 18 11Z" fill="currentColor" fill-rule="evenodd"/></symbol>
+</defs>
+</svg>
+<link rel="stylesheet" href="../../shared/game-ui.css">
+<link rel="stylesheet" href="../../shared/pause.css">
+<link rel="stylesheet" href="../../shared/scoreboard.css">
+<main id="stage">
+<section id="game">
+  <canvas id="scene" width="1600" height="940" aria-label="Четыре крана. Выбирай кран до переполнения бутылки."></canvas>
+  <div id="zones" role="group" aria-label="Позиции бармена">
+    <button aria-label="Верхний левый кран"></button>
+    <button aria-label="Верхний правый кран"></button>
+    <button aria-label="Нижний левый кран"></button>
+    <button aria-label="Нижний правый кран"></button>
+  </div>
+  <div id="status" role="status"></div>
+</section>
+<div id="tools">
+  <button class="round" id="sound" aria-label="Звук"><svg><use href="#snd"/></svg></button>
+  <button class="round" id="help" aria-label="Как играть" hidden>?</button>
+</div>
+<dialog id="modal" aria-labelledby="modalName">
+<div class="game-info">
+  <small id="eyebrow"></small>
+  <h2 id="modalName"></h2>
+  <div id="content"></div>
+</div>
+<div id="buttons"></div>
+</dialog>
+</main>
+<script src="../../assets/characters/catalog.js"></script>
+<script src="../../menu/catalog.js"></script>
+<script src="../../shared/club.js"></script>
+<script src="../../shared/pause.js"></script>
+<script src="../../shared/scoreboard.js"></script>
+<script src="../../shared/game-ui.js"></script>
+<script src="../../shared/album.js"></script>
+<script src="pour.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+<script src="../../shared/pad.js"></script>
+</body></html>

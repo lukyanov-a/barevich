@@ -1,0 +1,50 @@
+#lobby:not([hidden]){
+  position:relative;width:100vw;height:var(--field-height);padding:2vmin;
+  background:linear-gradient(#1307049c,#1b0807c9),url(../assets/coaster/Стол.png) center/cover;
+  display:grid;place-content:center;justify-items:center;overflow:auto;
+  color:#fff1cf;text-align:center;font:700 clamp(14px,2.1vmin,22px)/1.25 Arial
+}
+#pickTitle,#opponents strong{
+  font:italic 400 clamp(24px,6.2vmin,64px)/1.1 Impact,"Arial Narrow",sans-serif;
+  text-transform:uppercase;letter-spacing:.03em;text-shadow:0 .06em #371206,0 .1em .22em #130705
+}
+#pickTitle{margin:0 0 4vmin;color:#ffca57}
+
+#opponents{
+  --gap:1.6vmin;--width:min(22vw,calc((var(--field-height) - 16vmin)/2),300px);
+  display:flex;flex-wrap:wrap;justify-content:center;gap:var(--gap);width:calc(3 * var(--width) + 2 * var(--gap) + 1px)
+}
+#opponents button{
+  display:grid;place-items:center;gap:.5vmin;padding:0 0 1vmin;
+  color:inherit;cursor:pointer;touch-action:manipulation;width:var(--width);border:2px solid #d88e37;border-radius:2.2vmin;
+  background:radial-gradient(ellipse at 50% 40%,#ffc259,#883615 53%,#240d08 80%);
+  box-shadow:inset 0 0 0 3px #311209,0 8px 24px #100504aa
+}
+#opponents button:is(:hover,:focus-visible){border-color:#ffdf92;box-shadow:0 0 20px #ffae3699}
+#opponents strong{font-size:clamp(15px,3.8vmin,32px)}
+#opponents .pose{display:block;width:94%;aspect-ratio:1;background:0 0/300% 200%;filter:drop-shadow(0 4px 3px #10020199)}
+@media(orientation:landscape){
+  #opponents button{
+    height:min(calc((var(--field-height) - max(18vmin,52px))/2),360px);
+    grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)
+  }
+  #opponents .pose{width:auto;height:100%;max-width:100%;background-repeat:no-repeat}
+}
+@media(orientation:portrait){
+  #opponents{--width:min(46vw,36dvh);width:calc(2 * var(--width) + var(--gap) + 1px)}
+  #opponents button{grid-template-columns:46% 1fr;padding:0 1.2vmin 0 0;gap:0}
+  #opponents strong{font-size:min(4.4vw,3.4dvh,26px)}
+  #opponents .pose{width:100%}
+}
+@media(orientation:landscape) and (max-height:520px){
+  #pickTitle{margin-bottom:2vmin}
+  #opponents{--width:min(22vw,calc((var(--field-height) - 16vmin)/2))}
+}
+#opponents button:focus-visible{outline:3px solid white;outline-offset:3px}
+#opponents button small{
+  color:#ffdd97;font:700 clamp(10px,2.4vmin,18px)/1.2 Arial,sans-serif;
+  text-shadow:0 1px 3px #160702;white-space:nowrap
+}
+@media(orientation:landscape){
+  #opponents button:has(small){grid-template-rows:minmax(0,1fr) auto auto}
+}

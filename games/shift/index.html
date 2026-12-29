@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#170e19">
+<title>Ночная смена · Баревич</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../shared/loading.css">
+<body>
+<script src="../../shared/loading.js"></script>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="cup" viewBox="0 0 32 32"><path fill="#ed8219" stroke="#351720" stroke-width="2" d="M6 4v5H1v5q0 7 9 8l4 2v3H8v4h16v-4h-6v-3l4-2q9-1 9-8V9h-5V4zM7 12l1 6q-4-1-4-6zm18 0h3q0 5-4 6z"/><path fill="#ffce47" d="M6 3h20q0 19-10 19T6 3M8 26h16v3H8"/><path fill="#fff3ac" d="m16 6 2 4 4 1-3 3 .6 4-3.6-2-4 2 1-4-3-3 4-1zM6 3h20v2H6z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M4 4Q4 1 7 2l14 8q3 2 0 4L7 22q-3 1-3-2z"/></symbol>
+<symbol id="ask" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none"/><path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none" d="M9 9c0-5 9-4 6 1l-3 3v.5m0 4v.1"/></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path fill="currentColor" d="M2 8h5l6-5v18l-6-5H2z"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path fill="currentColor" d="M2 8h5l6-5v18l-6-5H2z"/><path d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="mug" viewBox="0 0 40 40"><path fill="#ffd36c" stroke="#2b1420" stroke-width="3" d="M6 10h23v3h8v15l-9 4v5H6zm23 8v9l4-2v-7z" fill-rule="evenodd"/><path fill="#ed8416" d="M9 12h16v20H9z"/><path stroke="#ffec95" stroke-width="3" d="M13 14v16m7-16v16"/><path fill="ivory" stroke="#2b1420" stroke-width="2.5" d="M5 13Q0 4 9 5q3-6 10-2 6-3 8 3 8 1 3 8H16q-4 11-7 0z"/></symbol>
+<symbol id="waiterIcon" viewBox="0 0 40 40"><path fill="#a2fbff" stroke="#2a263c" stroke-width="2" d="M3 5h25v6h10v16l-10 4v6H3zm25 11v9l5-2v-7z" fill-rule="evenodd"/><path fill="#3c687d" d="M7 10h17v21H7z"/><path stroke="white" stroke-width="3" d="M11 13v15m7-15v15"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M2 8l10 10L22 8" stroke="currentColor" fill="none" stroke-width="5" stroke-linejoin="round"/></symbol>
+<symbol id="watch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="13" r="9"/><path d="M10 1h4m-2 0v3m6 2 2-2m-8 4v5l3 2"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z" fill="currentColor"/></symbol>
+</defs>
+</svg>
+<canvas id="pub" width="3600" height="1656"></canvas><div class="shade"></div>
+<link rel="stylesheet" href="../../shared/game-ui.css">
+<link rel="stylesheet" href="../../shared/pause.css">
+<link rel="stylesheet" href="../../shared/scoreboard.css">
+<main class="playing">
+<section id="home" hidden aria-label="Баревич. Ночная смена">
+<div class="top">
+<div class="record"><svg><use href="#cup"/></svg><div>Рекорд · <span id="bestMode"></span><div class="value" id="best">0</div></div></div>
+<button class="sound" aria-label="Звук"></button>
+</div>
+<svg id="title" viewBox="0 0 480 190" role="img" aria-label="Баревич. Ночная смена">
+<defs>
+<linearGradient id="cream" x2="0" y2="1"><stop stop-color="#e2ffbc"/><stop offset=".52" stop-color="#c6ff78"/><stop offset=".54" stop-color="#a5ef4d"/><stop offset="1" stop-color="#6db71b"/></linearGradient>
+<g id="letters" fill-rule="evenodd">
+<path d="M0 0H53V18H20V32H42L55 43V78L43 90H0ZM20 49V72H33L35 69V52L32 49Z"/>
+<path d="M59 90L72 0H106L119 90H97L95 73H81L79 90ZM83 56H93L88 16Z"/>
+<path d="M124 90V0H166L179 13V49L166 61H145V90ZM145 18V43H155L158 40V21L155 18Z"/>
+<path d="M185 90V0H235V18H206V35H230V53H206V72H235V90Z"/>
+<path d="M242 0H285L296 11V36L288 44L298 53V78L286 90H242ZM262 17V36H273L276 33V20L273 17ZM262 53V73H274L277 70V56L274 53Z"/>
+<path d="M304 0H324V48L342 0H363V90H343V42L325 90H304Z"/>
+<path d="M370 0H391V36L394 39H406V0H427V90H406V58H381L370 47Z"/>
+</g></defs>
+<g stroke="#1b0c14" stroke-width="7" stroke-linejoin="round">
+<path fill="#b53914" d="M83 116L39 108 52 132 27 151 97 164 390 164 455 150 438 130 450 109 396 115Z"/>
+<path fill="#ea8c30" d="M70 111Q240 90 410 111L397 166Q240 148 79 166Z"/>
+</g>
+<g transform="translate(36 14) skewX(-8)" stroke-linejoin="round">
+<use href="#letters" y="9" stroke="#160915" stroke-width="12"/>
+<use href="#letters" y="7" stroke="#346710" fill="#346710" stroke-width="4"/>
+<use href="#letters" fill="url(#cream)" stroke="#190d12" stroke-width="5" style="paint-order:stroke"/>
+</g>
+<text x="240" y="144" text-anchor="middle" fill="#26101a" font-family="Impact,Arial Black,Arial" font-weight="900" font-size="29" textLength="235" lengthAdjust="spacingAndGlyphs" letter-spacing="2">НОЧНАЯ СМЕНА</text>
+<path fill="#fff1a5" id="star" d="m100 124 3 8 9 1-7 6 2 8-7-5-8 5 2-8-6-6 9-1Z"/><use href="#star" x="278"/>
+</svg>
+<canvas id="cast" width="960" height="1100" aria-label="Выбор героя"></canvas>
+<div id="side"><button aria-label="Предыдущий герой"></button><button aria-label="Следующий герой"></button></div>
+<div id="choose"><button id="prev" aria-label="Предыдущий герой"><svg style="transform:rotate(90deg)"><use href="#down"/></svg></button>
+<div id="player" class="heavy" aria-live="polite"></div>
+<button id="next" aria-label="Следующий герой"><svg style="transform:rotate(-90deg)"><use href="#down"/></svg></button></div>
+<div class="menu"><button class="gold" id="start" disabled><svg><use href="#play"/></svg>Играть</button>
+<button class="link" id="help"><svg><use href="#ask"/></svg>Как играть</button></div>
+</section>
+<section id="game" aria-label="Ночная смена" hidden>
+<button id="tips" aria-label="Как играть"><svg><use href="#ask"/></svg></button>
+<div id="field"><canvas id="board" width="1672" height="941"></canvas>
+<div id="lanes"><button></button><button></button><button></button><button></button><button></button></div>
+<div id="returns" hidden></div><i id="clickMark" aria-hidden="true"></i></div>
+<button id="cancelQueue" hidden aria-keyshortcuts="Backspace"></button>
+<div id="turnClock"><svg aria-hidden="true"><use href="#watch"/></svg><span></span><i></i></div>
+<div id="speed"><span>Заказ <b id="orderSpeed"></b></span><span>Волна <b id="waveSpeed"></b></span></div>
+<div id="closing" hidden>
+<svg aria-hidden="true"><use href="#watch"/></svg>
+<span id="closingName"></span><span id="closingValue"></span><b id="closingPoints"></b>
+<div id="closingFill"></div>
+</div>
+<output id="visitScore" hidden></output>
+<b id="heckle" role="status"></b>
+<div id="hint" role="status"></div>
+<div id="nightScore">
+  <i id="waiterMood" role="img"><img src="../../assets/characters/Официант/Эмоции.png" alt=""></i>
+  <div><span></span><small aria-hidden="true"></small><b id="waiterLine" role="status"></b></div>
+</div>
+<img id="waiterFaces" hidden alt="" src="../../assets/characters/Официант/Мимика.png">
+<img id="pubDoor" hidden alt="" src="../../assets/hall/Дверь-паба.png">
+<img id="Вонючка" hidden alt="" src="../../assets/characters/Вонючка/Стоя.png">
+<img id="Гопник" hidden alt="" src="../../assets/characters/Гопник/Движение.png">
+<div id="nightLanes"></div>
+</section>
+<dialog id="veil" hidden aria-labelledby="heading">
+<div class="box">
+<div class="game-info">
+<canvas id="resultHero" role="img" width="240" height="240"></canvas><h1 id="heading"></h1>
+<button id="pauseQueue" hidden></button>
+<div id="waiterMode" hidden>
+<button id="manualWaiter" role="switch" aria-label="Ручное управление официантом" aria-describedby="waiterKeys"><span>Официант</span><strong></strong></button>
+<small id="waiterKeys"></small>
+</div>
+<div id="clockMode" hidden>
+<button id="timedClosing" role="switch" aria-label="Секундомер при закрытии" aria-describedby="clockHint"><span>Закрытие</span><strong>Ходы</strong></button>
+<small id="clockHint"></small>
+</div>
+<button id="openPortions" hidden>Заказы гостей</button>
+<button id="rules" hidden>Как играть</button>
+<div class="copy" id="copy"></div>
+<div id="portionNote" hidden></div>
+</div>
+<div id="shiftActions"><button id="resume" autofocus></button><button class="sound"></button></div>
+</div>
+</dialog>
+</main>
+
+<img id="tavern" hidden alt="" src="../../assets/shift/tavern.png">
+<script src="art.js"></script>
+
+<script src="../../assets/characters/catalog.js"></script>
+<script src="../../menu/catalog.js"></script>
+<script src="../../shared/club.js"></script>
+<script src="../../shared/pause.js"></script>
+<script src="../../shared/scoreboard.js"></script>
+<script src="../../shared/game-ui.js"></script>
+<script src="../../shared/album.js"></script>
+<script src="model.js"></script>
+
+<script src="scene.js"></script>
+
+<script src="game.js"></script>
+
+<!-- Портреты и листы поз из общей библиотеки. -->
+<img id="p0" hidden alt="" src="../../assets/characters/Баревич/Смена.png">
+<img id="p1" hidden alt="" src="../../assets/characters/Серёжа/Смена.png">
+<img id="p2" hidden alt="" src="../../assets/characters/Вова/Смена.png">
+<img id="p4" hidden alt="" src="../../assets/characters/Динарыч/Смена.png">
+<img id="waiter" hidden alt="" src="../../assets/characters/Официант/Смена.png">
+<img id="hall" hidden alt="" src="../../assets/shift/hall.png">
+<img id="spout" hidden alt="" src="../../assets/shift/spout.png">
+<img id="anger1" hidden alt="" src="../../assets/characters/Гости/Обида-1.png">
+<img id="anger2" hidden alt="" src="../../assets/characters/Гости/Обида-2.png">
+<img id="anger3" hidden alt="" src="../../assets/characters/Гости/Обида-3.png">
+<img id="bartenders" hidden alt="" src="../../assets/characters/Группы/Бармены.png">
+<img id="drinkSheet" hidden alt="" src="../../assets/characters/Гости/Глоток.png">
+<img id="vovaGuest" hidden alt="" src="../../assets/characters/Вова/Гость.png">
+<img id="duoGuest" hidden alt="" src="../../assets/characters/Группы/Динарыч-Серёжа/Гости.png">
+<img id="duoPour" hidden alt="" src="../../assets/characters/Группы/Динарыч-Серёжа/Розлив.png">
+<img id="guests0" hidden alt="" src="../../assets/characters/Группы/Лена-Герман/Гости.png">
+<img id="guests2" hidden alt="" src="../../assets/characters/Группы/Виталя-Толя/Гости.png">
+<img id="pour0" hidden alt="" src="../../assets/characters/Группы/Лена-Герман/Розлив.png">
+<img id="pour2" hidden alt="" src="../../assets/characters/Группы/Виталя-Толя/Розлив.png">
+<img id="cast4" hidden alt="" src="../../assets/characters/Группы/Четверо.png">
+<img id="walkLena" hidden alt="" src="../../assets/characters/Группы/Лена-Герман/Ходьба.png">
+<img id="walkTolya" hidden alt="" src="../../assets/characters/Группы/Виталя-Толя/Ходьба.png">
+<img id="walkDuo" hidden alt="" src="../../assets/characters/Группы/Динарыч-Серёжа/Ходьба.png">
+<img id="walkVova" hidden alt="" src="../../assets/characters/Вова/Ходьба.png">
+<script src="masks.js"></script>
+<script src="start.js"></script>
+</html>

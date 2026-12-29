@@ -1,0 +1,23 @@
+#pad,#compact{display:none}
+@media(max-aspect-ratio:3/4){
+  #compact,#pad{display:flex;position:fixed;left:2vw;width:96vw;gap:2vw;align-items:center;justify-content:center;text-align:center;font-size:min(4vw,2.4dvh)}
+  #compact{top:var(--nav-height);height:calc(var(--field-height)/2 - 32vw)}
+  #compact b{font:700 min(4vw,2.45dvh) Arial;color:#ffdd97;flex:1}
+  #pad button{color:#ffdc91;background:linear-gradient(#572b1a,#2e1312);border:2px solid #995a31;border-radius:12px;text-decoration:none;padding:2vw;min-height:6dvh;display:grid;place-items:center}
+  #pad{bottom:max(env(safe-area-inset-bottom),2dvh);height:calc(var(--field-height)/2 - 32vw - 2dvh);flex-wrap:wrap;align-content:center}
+  #pad button{width:44vw;height:min(17vw,9dvh);font-size:min(5vw,3dvh)}
+  #pad.mazePad button{width:28vw;font-size:min(4vw,2.8dvh)}
+  #pad.mazePad button:nth-child(-n+4){width:21vw;font-size:7vw}
+  #compact[hidden]{display:none}
+}
+#stage{top:calc(50% + var(--nav-height)/2)}
+#modal.game-panel .line,#modal.game-panel .comment{font-size:16px;gap:12px;padding:6px 0}
+#modal.game-panel .line b{font-size:18px}
+#modal.game-panel .line canvas{width:44px}
+#modal.game-panel .comment canvas{width:72px}
+#modal.game-panel #eyebrow{font:700 14px Arial;letter-spacing:normal}
+#modal.game-panel #buttons{display:grid;gap:10px}
+#modal.game-panel #buttons button{margin:0;min-height:44px;font:700 15px Arial;padding:9px}
+@media(max-height:650px) and (max-aspect-ratio:3/4){
+  #pad button{height:clamp(38px,7dvh,48px)}
+}

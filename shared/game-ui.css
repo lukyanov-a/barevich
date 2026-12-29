@@ -1,0 +1,431 @@
+/* Панель над полем и окна всех игр используют палитру главного меню. */
+:root{--nav-height:calc(clamp(52px,7dvh,68px) + env(safe-area-inset-top));--field-height:calc(100dvh - var(--nav-height))}
+body.with-nav{padding-top:var(--nav-height);box-sizing:border-box}
+#gameNav{
+  width:100%;height:var(--nav-height);background:linear-gradient(#1b100f,#100a0a);
+  border-bottom:1px solid #ffc57440;padding:env(safe-area-inset-top) max(8px,2vw) 0;
+  display:flex;align-items:center;gap:8px;color:#fff1d5;flex:none;z-index:4
+}
+body.with-nav>#gameNav{position:fixed;inset:0 0 auto}
+#gameNav strong{
+  flex:1;min-width:0;font:italic 400 clamp(18px,2vw,30px)/1.04 Impact,"Arial Narrow",sans-serif;
+  text-transform:uppercase;letter-spacing:.025em;color:#ffbd39;text-align:center;text-wrap:balance
+}
+#gameNav strong.speaking{
+  font:700 clamp(14px,1.55vw,21px)/1.12 Arial,sans-serif;text-transform:none;
+  color:#fff1d5;letter-spacing:normal;overflow-wrap:anywhere
+}
+#gameNav .speaking b{color:#ffbd39}
+@media(max-width:760px){#gameNav strong.speaking{font-size:clamp(12px,3.3vw,15px)}}
+@media(max-width:400px){#gameNav strong.speaking{font-size:12px;line-height:1.04}}
+#gameNav button,.game-panel .game-actions>button,#gameSheet button{
+  display:flex;align-items:center;justify-content:center;gap:8px;position:static;aspect-ratio:auto;
+  width:auto;min-width:44px;min-height:44px;height:auto;margin:0;padding:8px 12px;
+  color:#fff1d5;background:#ffffff09;border:1px solid #ffe6c24d;border-radius:10px;
+  font:700 16px/1.2 Arial,sans-serif;letter-spacing:normal;text-shadow:none;text-transform:none;
+  box-shadow:none;cursor:pointer;touch-action:manipulation;transition:filter .15s,transform .15s
+}
+#gameNav button{background:transparent;border-color:transparent;padding:0 6px}
+#gameNav [data-pause]{background:#ffbf4212;border-color:#ffc57452;color:#ffbd39}
+#gameNav svg,#gameSheet svg{width:22px;height:22px;flex:none}
+.surprise-face{display:block;width:100%;height:100%;background:#ffbf42 no-repeat;pointer-events:none}
+#trait .surprise-face{display:inline-block;width:7cqw;height:7cqw;vertical-align:middle;border-radius:50%;margin-right:1cqw}
+#gameNav button:disabled{opacity:.55;cursor:default}
+#gameNav button:hover:enabled,.game-panel button:hover:enabled{filter:brightness(1.24)}
+#gameNav button:active,.game-panel button:active{transform:scale(.97)}
+#gameNav :focus-visible,.game-panel button:focus-visible,.game-panel summary:focus-visible{outline:2px solid white;outline-offset:1px}
+body .game-panel,body #veil .game-panel{
+  position:fixed;inset:0;margin:auto;transform:none;width:min(94vw,460px);max-width:94vw;
+  height:fit-content;max-height:92dvh;overflow:auto;overscroll-behavior:contain;
+  padding:clamp(16px,4vw,26px);border:1px solid #cf8b45;border-radius:18px;
+  background:linear-gradient(155deg,#392017,#1b0e0d 62%);box-shadow:0 20px 70px #080305bd;
+  color:#fff1d5;font:500 16px/1.4 Arial,sans-serif;text-align:center;touch-action:pan-y;
+  scrollbar-color:#995932 transparent;gap:12px
+}
+.game-panel::backdrop,#veil::backdrop{background:#090507cc;backdrop-filter:blur(4px)}
+body:has(#gameSheet[open]) .game-panel:not(#gameSheet){visibility:hidden}
+body .game-panel :is(h1,h2),body #veil .game-panel h1{
+  display:block;max-width:none;margin:0 0 10px;font:400 clamp(26px,5vw,36px)/1.05 Impact,"Arial Narrow",sans-serif;
+  color:#ffbd39;text-transform:uppercase;transform:none;text-shadow:none;letter-spacing:.015em
+}
+.game-panel details{text-align:left}
+.game-panel summary{cursor:pointer;padding:12px 0;color:#ffcf77;font-weight:bold;text-align:center}
+.game-panel summary:active{filter:brightness(.85)}
+.game-panel p{margin:10px 0;line-height:1.4;text-wrap:pretty}
+/* Итоги и справка. На низком экране прокручивается текст над кнопками. */
+body dialog.game-panel[open]:not(#matchMenu):has(>.game-info),body #veil .box.game-panel{
+  box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;
+  width:min(94vw,440px);max-height:calc(100dvh - 16px);
+  gap:clamp(10px,2.4dvh,18px);padding:clamp(12px,3.2dvh,24px)
+}
+.game-panel:not(#matchMenu)>.game-info{
+  overflow:auto;min-height:0;scrollbar-color:auto;
+  padding-inline:3px;box-sizing:border-box
+}
+.game-info::-webkit-scrollbar{width:5px}
+.game-info::-webkit-scrollbar-track{background:#210f0b}
+.game-info::-webkit-scrollbar-thumb{background:#b87838;border-radius:4px}
+.game-panel:not(#matchMenu)>.game-info>:last-child{margin-bottom:0}
+/* На телефонах полоса прокрутки скрыта. Затеняем край, пока ниже есть текст. */
+@supports(animation-timeline:scroll(self)){
+  .game-panel:not(#matchMenu)>.game-info{animation:more-below linear;animation-timeline:scroll(self)}
+  @keyframes more-below{
+    0%,98%{mask-image:linear-gradient(black calc(100% - 18px),transparent)}
+    100%{mask-image:none}
+  }
+}
+.game-panel .game-actions,#modal.game-panel #buttons{
+  display:grid;grid-template-columns:minmax(0,1fr);flex:none;gap:8px;width:100%;margin:0
+}
+#gameSheet .game-actions{margin-top:16px}
+#gameSheet .game-rules{margin:0;padding:0 6px;text-align:left;overscroll-behavior:contain}
+#gameSheet .game-rules:focus-visible{outline:2px solid #ecaf5944;outline-offset:1px}
+#gameSheet .game-rules+.game-actions{margin-top:0}
+#gameSheet .game-rules p{white-space:pre-line;margin:0 0 12px}
+#gameSheet .game-rules .rule-title{margin:0;color:#ffce6b;font-weight:bold}
+#gameSheet .game-rules .rule-goal{padding-bottom:10px;border-bottom:1px solid #915633}
+#gameSheet .game-rules .rule-perk{color:#ffdc91;margin-top:12px}
+#gameSheet .game-rules .rule{display:flex;align-items:center;font-size:inherit;line-height:1.35;gap:12px;margin:10px 0;padding:0 0 8px}
+#gameSheet .game-rules .rule :is(svg,img,canvas){width:34px;height:auto;flex:none}
+#gameSheet .game-rules .rule svg{height:34px}
+#gameSheet .game-rules strong,#gameSheet .game-rules b{color:#ffd26e}
+.game-panel .game-actions>button{width:100%;font-size:15px}
+.game-panel .game-actions>button:first-child,#gameSheet .game-rules+.game-actions>button:first-child,#gameSheet #confirmGame{
+  color:#2b1309;font-size:17px;background:linear-gradient(#ffd05c,#f6a11e);
+  border-color:#ffcf65;box-shadow:0 3px #a25213;min-height:48px
+}
+.game-panel .game-actions>#toCollection{color:#ffcf77;background:transparent;border-color:transparent}
+#gameSheet .game-actions:has(#confirmGame)>button:first-child{color:#fff1d5;border-color:#ffe6c24d;background:#ffffff09;box-shadow:none}
+@media(max-width:760px){
+  #gameNav{gap:4px}
+  #gameNav strong{font-size:clamp(15px,4.2vw,21px)}
+  #gameNav #back span{display:none}
+}
+@media(max-width:365px){
+  .game-panel .game-actions>button{padding:8px 5px;font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){#gameNav button,#gameSheet button{transition:none}}
+.game-info{width:100%;min-width:0}
+.game-info>*+*{margin-block:8px}
+.game-info h2[tabindex="-1"]:focus{outline:none}
+.game-info summary:focus-visible{outline-offset:-2px}
+#gameSheet:not([open]){display:none}
+#veil .game-info #openPortions{margin-inline:auto}
+#veil .game-info #resultHero{display:block;margin:auto}
+#veil .game-info #pauseQueue{margin-inline:auto}
+#veil .game-info #portionNote{font-size:14px}
+#veil .game-info .bill{font-size:14px}
+#gameNav{padding-inline:max(12px,env(safe-area-inset-left),2vw) max(12px,env(safe-area-inset-right),2vw)}
+@media(orientation:landscape){
+  :root{--nav-height:calc(clamp(48px,7dvh,68px) + env(safe-area-inset-top))}
+  #hall:not([hidden])~dialog.game-panel #choice{margin:0}
+  #gameSheet #sheetTitle{font-size:clamp(23px,4.2dvh,34px);margin:0}
+  #gameSheet .game-actions{margin-top:12px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  body .game-panel,body #veil .game-panel,body #hall:not([hidden])~dialog.game-panel{font-size:14px}
+  body .game-panel :is(h1,h2),body #veil .game-panel h1{font-size:26px;margin:0 0 6px}
+  .game-panel .game-actions,#modal.game-panel #buttons{gap:clamp(4px,1.4dvh,7px)}
+  .game-panel .game-actions>button,#modal.game-panel #buttons button{
+    font-size:15px;padding:6px 4px;min-height:clamp(34px,10dvh,44px)
+  }
+  .game-panel .game-info p{margin-block:5px}
+  .game-panel .game-info summary{padding:6px 0}
+  #veil .game-info #copy{font-size:14px}
+  #veil .game-info :is(#waiterMode,#clockMode){padding:4px 8px;margin-block:6px}
+  #veil .game-info :is(#waiterMode,#clockMode) small{line-height:1.2;margin-top:2px}
+  #veil .game-info #pauseQueue{font-size:14px;min-height:44px}
+  #modal.game-panel .game-info :is(.comment,.line){font-size:14px;padding-block:4px;margin-block:4px}
+  #modal.game-panel .game-info .comment canvas{width:54px}
+  #modal.game-panel .game-info .line b{font-size:16px}
+  #veil .game-panel .game-info :is(.copy,.rule){font-size:14px}
+  #veil .game-panel .game-info :is(#waiterMode,#clockMode) :is(strong,small){font-size:13px}
+  #veil .game-panel .game-info :is(#manualWaiter,#timedClosing,#openPortions,#rules){font-size:14px}
+}
+
+@media(max-height:360px){
+  body dialog.game-panel[open]:not(#matchMenu):has(>.game-info),body #veil .box.game-panel{padding-block:8px;gap:7px}
+  .game-panel .game-info p{line-height:1.25;margin-block:3px}
+  body .game-panel .game-info :is(h1,h2){margin-bottom:3px}
+  .game-panel .game-actions>button:first-child{min-height:36px}
+}
+
+/* Вертикальный слайдер игр и героев. */
+.shelf{
+  --gap:clamp(8px,1.4dvh,20px);--shown:4;
+  border-right:1px solid #ffc57435;background:linear-gradient(90deg,#1d100e,#120b0b);
+  padding-bottom:env(safe-area-inset-bottom)
+}
+:is(#hall,#gameSheet) .shelf [data-step]{
+  flex:none;display:grid;place-items:center;padding:0;min-height:clamp(44px,6dvh,72px);
+  border:0;background:none;color:var(--amber);font-size:24px;outline-offset:-4px
+}
+:is(#hall,#gameSheet) .shelf [data-step]:hover{background:#ffbd3910}
+:is(#hall,#gameSheet) .shelf [data-step]:disabled{visibility:hidden}
+[data-step="-1"] svg{transform:rotate(180deg)}
+.covers{
+  flex:1;display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr);
+  grid-auto-rows:calc((100% + var(--gap)) / var(--shown) - var(--gap));
+  padding:4px clamp(12px,1.5vw,32px);overflow-y:auto;scrollbar-width:none;
+  scroll-snap-type:y mandatory;scroll-padding:4px;overscroll-behavior:contain
+}
+:is(#hall,#gameSheet) .covers>button{
+  display:block;position:relative;isolation:isolate;background:#110d0b;border:1px solid #ffe4ad4a;
+  overflow:hidden;padding:0;border-radius:12px;text-align:left;scroll-snap-align:start;outline-offset:-5px
+}
+.cast-name,.cover span{
+  position:absolute;bottom:8%;left:6%;right:4%;color:var(--paper);text-shadow:0 2px 5px #000;
+  font:400 clamp(18px,1.65vw,32px)/1.08 var(--display);letter-spacing:.02em;text-transform:uppercase;text-wrap:balance
+}
+:is(#hall,#gameSheet) .covers>button[aria-pressed=true]{border-color:#ffbd39;box-shadow:0 0 0 2px #ffbd39,0 0 24px #fca81e38}
+.covers>button[aria-pressed=true] .cast-name,.cover[aria-pressed=true] span{color:var(--amber)}
+.covers>button i{display:grid;place-items:center;position:absolute;top:8%;left:5%;background:#c0ed63;border-radius:50%;color:#12200c;width:24px;height:24px;font-size:13px}
+@media(max-height:600px) and (orientation:landscape){
+  .shelf{--shown:3;--gap:8px}
+  .covers{padding-inline:10px}
+  .cast-name,.cover span{font-size:clamp(13px,1.9vw,19px)}
+}
+@media(max-height:360px) and (orientation:landscape){
+  .shelf{--shown:2}
+}
+.cast-face{display:block;overflow:hidden;flex:none}
+.portrait{
+  display:block;width:100%;height:100%;
+  background-image:var(--duel);background-size:960% auto;background-position:var(--rest-x) 0
+}
+/* Лицо Германа на обложке. Квадрат 416 × 416 от точки (742, 80). */
+.portrait[data-name="Герман"]{
+  background-image:url('../assets/covers/coaster.jpg');
+  background-size:calc(100% * 1672 / 416) auto;
+  background-position:calc(100% * 742 / (1672 - 416)) calc(100% * 80 / (941 - 416))
+}
+
+/* На стойке видны руки героя. Под ними остаётся место для имени. */
+body #gameSheet[open]:has(>.lineup){
+  --amber:#ffbd39;--paper:#fff1d5;--display:Impact,"Arial Narrow","Arial Black",sans-serif;
+  --rail:clamp(210px,21vw,400px);--edge:clamp(12px,2.4vw,48px);
+  display:grid;grid-template-columns:var(--rail) 1fr 37%;grid-template-rows:minmax(0,1fr);gap:0;
+  width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;
+  margin:0;padding:0;border:0;border-radius:0;background:#10090a;color:var(--paper);
+  user-select:none;-webkit-user-select:none;touch-action:pan-y;isolation:isolate
+}
+#gameSheet .lineup,#gameSheet .shelf,#gameSheet .cast-details{display:flex;flex-direction:column;min-height:0}
+#gameSheet .lineup{background:#120b0b;padding-left:env(safe-area-inset-left)}
+#gameSheet #castBack{
+  flex:none;min-height:clamp(48px,9dvh,94px);padding-top:max(8px,env(safe-area-inset-top));
+  border:0;border-bottom:1px solid #ffc57435;border-radius:0;background:#100a0a;
+  color:var(--paper);font-size:clamp(15px,1.3vw,22px);outline-offset:-4px
+}
+#gameSheet .shelf{flex:1}
+#gameSheet .shelf [data-step] svg{width:30px;height:30px}
+#gameSheet .covers .cast-person{
+  background:linear-gradient(90deg,#120807ad,#33110240),url('../assets/pub/tapBar.png') left center/180% auto;
+  touch-action:none
+}
+#gameSheet .cast-person::after{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(25deg,#0b0404 4%,#120706b8 30%,transparent 62%)
+}
+.cast-photo,.cast-art{position:absolute;background-size:400% 200%;background-repeat:no-repeat;aspect-ratio:1}
+.cast-photo,.cast-art[data-name="Герман"]{background-image:url('../assets/characters/Группы/За-стойкой/За-стойкой.png')}
+.cast-photo{
+  top:0;right:-3%;height:164%;max-height:23vw;z-index:-1;transition:transform .2s ease-out
+}
+#gameSheet .cast-person i svg{width:17px;height:17px}
+@media(hover:hover){.cast-person:hover .cast-photo{transform:scale(1.05)}}
+#gameSheet .cast-scene{position:relative;min-width:0}
+.cast-scene::before,.cast-scene::after{
+  content:"";position:absolute;left:0;right:-37vw;bottom:0;z-index:-1
+}
+.cast-scene::before{
+  top:0;filter:blur(2px);background:linear-gradient(90deg,#0d060539,#1c09052e 30%,#0e0709 62%),
+    linear-gradient(#0e070933,transparent 45%,#120709ad 78%),url('../assets/pub/room.png') left top/cover
+}
+.cast-scene::after{
+  height:31%;background:linear-gradient(90deg,transparent 30%,#0e0709 68%),
+    linear-gradient(transparent,#0b0506eb 95%),url('../assets/prank/Стойка.jpg') center/cover
+}
+.cast-art{
+  left:50%;bottom:18%;transform:translateX(-50%);width:min(97%,78dvh);
+  background-image:url('../assets/characters/Группы/За-стойкой/Поймал.png');
+  filter:drop-shadow(0 -2px 6px #ffae3855) drop-shadow(0 6px 6px #100604c2)
+}
+#gameSheet .cast-scene #sheetTitle{
+  position:absolute;bottom:4%;width:100%;margin:0;color:var(--amber);transform:skewX(-6deg);
+  font:400 min(6.7vw,12dvh)/1 var(--display);letter-spacing:.015em;
+  text-shadow:0 .045em #5f2814,0 .07em #160b0a,0 .08em .25em #100604
+}
+#gameSheet .cast-details{
+  gap:clamp(8px,2.3dvh,28px);text-align:left;background:linear-gradient(90deg,transparent,#0e0709 65%);
+  padding:max(3dvh,env(safe-area-inset-top)) max(var(--edge),env(safe-area-inset-right)) max(4dvh,env(safe-area-inset-bottom)) 1vw
+}
+.cast-heading{
+  display:flex;align-items:center;gap:12px;color:var(--amber);
+  font:400 clamp(21px,4.6dvh,50px)/1.1 var(--display);text-transform:uppercase;letter-spacing:.03em
+}
+.cast-heading::before{content:"";width:1em;height:3px;background:currentColor}
+.cast-perks{
+  flex:1;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;
+  padding-bottom:1.6em;mask-image:linear-gradient(#000 calc(100% - 1.5em),transparent);
+  font:500 clamp(13px,1.12vw,21px)/1.3 Arial,sans-serif;scrollbar-color:#ad6533 #140b0a
+}
+.cast-perks>div{
+  display:flex;align-items:center;gap:1vw;padding:clamp(8px,1.55dvh,20px) .8vw;
+  border-bottom:1px solid #ffc57438
+}
+.cast-perks img{width:20%;aspect-ratio:1.28;object-fit:cover;object-position:72% 25%;border-radius:7px;flex:none}
+.cast-perks b{display:block;font-size:1.12em;margin-bottom:.16em}
+.cast-perks>div:first-child{background:linear-gradient(90deg,#fba11e36,transparent);box-shadow:inset 3px 0 var(--amber)}
+.cast-perks>div:first-child b{color:var(--amber)}
+.cast-perks span{color:#e0c9b6}
+#gameSheet #pickHero{
+  flex:none;min-height:clamp(44px,7.5dvh,78px);font-size:clamp(17px,1.46vw,25px);
+  background:linear-gradient(#ffd05c,#f6a11e);border:1px solid #ffcf65;
+  box-shadow:0 4px #a25213,0 6px 24px #e4861826;color:#241109
+}
+@media(max-height:600px),(max-width:900px){
+  body #gameSheet[open]:has(>.lineup){--rail:24vw}
+  .cast-perks{font-size:clamp(12px,1.6vw,15px)}
+  .cast-perks>div{padding-inline:1.2vw}
+  #gameSheet .cast-person i{width:19px;height:19px}
+  .cast-photo{max-height:24vw}
+}
+@media(max-aspect-ratio:3/2){
+  .cast-art{bottom:20%}
+  #gameSheet .cast-scene #sheetTitle{bottom:7%}
+}
+@media(max-width:680px){
+  .cast-perks img{display:none}
+  .cast-perks>div{padding-left:2vw}
+}
+@media(prefers-reduced-motion:reduce){.cast-photo{transition:none}}
+
+#gameSheet:has(.settings){box-sizing:border-box;padding:clamp(10px,3vmin,22px);max-height:97dvh}
+#gameSheet:has(.settings) h2{margin-bottom:4px}
+#gameSheet:has(.settings) p{font-size:14px;margin:0;color:#ffdea0}
+#gameSheet .settings{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+#gameSheet .settings button{
+  width:100%;justify-content:space-between;font-size:16px;
+  color:#fff1d5;background:#49251b;border:1px solid #965936;box-shadow:none
+}
+#gameSheet .settings button[aria-pressed=true]{color:#ffcf64;border-color:#ffc251;background:#613616}
+#gameSheet .settings button[aria-pressed=true]::before{content:'✓'}
+#gameSheet .settings small{margin-left:auto;color:inherit;font:13px/1.2 Arial;letter-spacing:normal;text-transform:none;text-align:right}
+#gameSheet .settings button:last-child{justify-content:center;color:#ffda8a;background:transparent}
+@media(max-height:380px){
+  #gameSheet .settings{gap:4px;margin-top:6px}
+  #gameSheet .settings button{min-height:38px;padding:5px 10px}
+}
+
+/* Итоги партии. Верхняя строка показывает счёт и награду или рекорд. */
+body .game-panel.has-result,body #veil .game-panel.has-result{
+  background:linear-gradient(#2c120890,#23100bf7 118px,#170c0a 360px),url(../assets/coaster/Стол.png) center top/auto 375px no-repeat,#21100e;
+  border-color:#eda84b;box-shadow:inset 0 0 0 4px #1e0e0b,inset 0 0 0 5px #a664338c,0 16px 70px #080201da
+}
+.game-panel.has-result .game-info :is(h1,h2){
+  color:#ffcb54;text-shadow:0 3px #782e0c,0 4px 7px #160804
+}
+.game-info .result-stats{
+  --display:Impact,"Arial Narrow","Arial Black",sans-serif;
+  --rs-gap:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--rs-gap);
+  clear:both;white-space:normal;text-align:left;color:#ffebcc;
+  font:500 15px/1.2 Arial,sans-serif;font-variant-numeric:tabular-nums
+}
+.result-stats .rs-totals,.result-stats .rs-stats{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
+}
+.result-stats .rs-totals{
+  border:1px solid #b37136;border-radius:12px;padding:10px 0;
+  background:radial-gradient(ellipse at 75% 110%,#85461366,transparent 58%),linear-gradient(120deg,#401f10,#1c0c07 60%);
+  box-shadow:inset 0 1px #ffc6604d,0 2px 3px #0e050680
+}
+.result-stats .rs-total{
+  display:grid;align-items:center;justify-content:center;grid-template-columns:auto auto;
+  column-gap:12px;row-gap:2px;color:#ffcf80;font:bold 12px/1.1 Arial;letter-spacing:.08em;text-transform:uppercase
+}
+.result-stats .rs-total+.rs-total{border-left:1px solid #eb9a3e66}
+.game-panel .result-stats .rs-total strong{font:400 32px/1 var(--display);color:#fff3ce;text-shadow:0 2px #73370d;letter-spacing:.025em}
+.result-stats .rs-total :is(svg,i){grid-row:1/3;width:30px;height:30px;color:#ffc04b;stroke-width:1.9}
+.result-stats .rs-total .rs-coin{
+  box-sizing:border-box;display:grid;place-items:center;border:2px solid #ffdc72;border-radius:50%;
+  background:linear-gradient(145deg,#fff38c,#ffb90a 52%,#e8800b);box-shadow:inset 0 0 0 2px #c7700a,0 2px #883d08
+}
+.result-stats .rs-coin::before{content:'';width:34%;height:34%;transform:rotate(45deg);background:#a95109;box-shadow:1px 1px #ffe377}
+.result-stats .rs-total:has(.rs-coin) strong{color:#ffcb49}
+.result-stats .rs-match{
+  display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;text-align:right;font-weight:bold;color:#ffcb6e
+}
+.result-stats .rs-match span:last-child{text-align:left;color:#7ce6ff}
+.result-stats .rs-match strong{color:#fff6e3;font:400 27px/1.1 var(--display)}
+.result-stats .rs-stats{column-gap:22px;row-gap:7px;padding:1px 4px}
+.result-stats .rs-stat{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.result-stats .rs-stat>span:first-of-type{flex:1;min-width:min-content}
+.result-stats .rs-stat:last-child:nth-child(odd){grid-column:1/-1}
+.game-panel .result-stats .rs-stat strong{font:400 20px/1.1 var(--display);color:#fff2da;letter-spacing:.02em}
+.result-stats .rs-stat svg{color:#edaf57;width:18px;height:18px}
+.result-stats [data-meter=rage]{--tone:#ff7950}
+.result-stats [data-meter=cringe]{--tone:#cc9cff}
+.result-stats [data-meter=beer]{--tone:#ffc041}
+.result-stats [data-meter=goal]{--tone:#93de70}
+.result-stats .rs-stat[data-meter]:not([data-meter=""]) :is(strong,svg){color:var(--tone)}
+.result-stats .rs-track{width:100%;height:7px;background:#0d0504;box-shadow:0 1px #ffeebb29;border-radius:4px;overflow:hidden}
+.result-stats .rs-track i{display:block;height:100%;background:var(--tone);box-shadow:inset 0 2px #fff3,inset 0 -2px #0003}
+.result-stats .rs-quote{
+  display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;
+  background:linear-gradient(100deg,#723a1f66,#4b281c55);color:#fff0d9;line-height:1.3
+}
+.result-stats .rs-quote .portrait{
+  flex:none;box-sizing:border-box;width:48px;height:48px;border-radius:50%;border:2px solid #ffb84c;
+  background-color:#9c4a0f;box-shadow:0 2px 6px #0d0707
+}
+.result-stats .rs-quote strong{display:block;color:#ffbf58;font:700 14px/1.4 Arial}
+.result-stats .rs-note{color:#ffd196;text-align:center;line-height:1.3}
+@media(max-height:600px),(max-width:380px){
+  .game-info .result-stats{--rs-gap:7px;font-size:14px}
+  .result-stats .rs-totals{padding:7px 0}
+  .result-stats .rs-total{column-gap:8px;font-size:11px}
+  .game-panel .result-stats .rs-total strong{font-size:26px}
+  .result-stats .rs-total :is(svg,i){width:24px;height:24px}
+  .result-stats .rs-stats{gap:5px 16px}
+  .game-panel .result-stats .rs-stat strong{font-size:18px}
+  .result-stats .rs-quote{padding:6px 9px;gap:9px}
+  .result-stats .rs-quote .portrait{width:40px;height:40px}
+}
+@media(max-height:460px){
+  .game-info .result-stats{--rs-gap:5px}
+  .result-stats .rs-totals{padding:5px 0;border-radius:9px}
+  .result-stats .rs-total{display:flex;gap:6px}
+  .game-panel .result-stats .rs-total strong,.result-stats .rs-match strong{font-size:21px}
+  .result-stats .rs-total :is(svg,i){width:19px;height:19px}
+  .result-stats .rs-stat{row-gap:2px}
+  .result-stats .rs-track{height:5px}
+  .result-stats .rs-quote{padding:3px 7px;line-height:1.15}
+  .result-stats .rs-quote .portrait{width:28px;height:28px}
+  .result-stats .rs-quote strong{display:inline;margin-right:8px;line-height:inherit}
+}
+/* Локальные переключатели звука по-прежнему управляют эффектами игры. */
+.game-panel.has-result .game-actions>:is(#sound,#audio,.sound){display:none}
+.game-panel.has-result .pm-tools{margin:0;--gap:0}
+.game-panel.has-result .game-info :is(#summary,#content,#body){margin:0}
+@media(max-height:540px){
+  body dialog.game-panel[open].has-result:has(>.game-info),body #veil .box.game-panel.has-result{
+    gap:7px;padding-block:9px
+  }
+  .game-panel.has-result .pm-tools button{min-height:36px}
+  .game-panel.has-result .pm-tools svg{width:22px;height:22px}
+  .game-panel.has-result .game-actions>button{min-height:36px;padding:5px}
+  .game-panel.has-result .game-actions>button:first-child{min-height:40px}
+}
+@media(max-height:360px){
+  .game-panel.has-result .game-info :is(h1,h2){font-size:23px}
+  .game-info .result-stats{--rs-gap:3px}
+  .result-stats .rs-totals{padding:3px 0}
+  .result-stats .rs-stats{row-gap:2px;padding-block:0}
+  .game-panel .result-stats .rs-stat strong{font-size:16px}
+  .result-stats .rs-stat svg{width:16px;height:16px}
+  .result-stats .rs-quote{padding-block:1px}
+  .result-stats .rs-quote .portrait{width:25px;height:25px}
+  .game-panel.has-result .game-actions>button{min-height:32px}
+  .game-panel.has-result .game-actions>button:first-child{min-height:34px}
+  .game-panel.has-result .pm-tools button{min-height:32px}
+}

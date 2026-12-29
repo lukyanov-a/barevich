@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Бирдекельный беспредел · Баревич</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../shared/game-ui.css">
+<link rel="stylesheet" href="../../shared/pause.css">
+<link rel="stylesheet" href="../../shared/scoreboard.css">
+<link rel="stylesheet" href="../../shared/opponents.css">
+<link rel="stylesheet" href="../../shared/loading.css">
+<body>
+<script src="../../shared/loading.js"></script>
+<header id="status" class="match-status">
+  <p id="mySkill"></p>
+  <div id="match" hidden>
+    <div class="team">
+      <div class="face" aria-hidden="true"></div>
+      <span id="myName"></span>
+      <div class="bar"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="score"><output id="score">0 : 0</output><small>До 5</small></div>
+    <div class="team blue">
+      <div class="face" aria-hidden="true"></div>
+      <span id="rivalName"></span>
+      <div class="bar"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div id="round" role="status">
+      <span id="prompt"></span>
+      <span id="result" hidden></span>
+    </div>
+  </div>
+</header>
+<section id="lobby" aria-labelledby="pickTitle">
+  <h1 id="pickTitle">Выбери соперника</h1>
+  <div id="opponents"></div>
+</section>
+<main aria-label="Бирдекельный беспредел">
+  <div id="countdown" role="status" aria-atomic="true" hidden></div>
+  <canvas width="1672" height="941" aria-label="Ты слева. Веди биту вверх и вниз. Клик, касание или свайп вправо — подача или выпад."></canvas>
+</main>
+<dialog id="matchResult" aria-labelledby="heading">
+  <div class="game-info">
+    <small>Бирдекельный беспредел</small>
+    <h1 id="heading"></h1>
+    <p id="summary"></p>
+  </div>
+  <div id="choices"><button id="resume"></button><button id="sound"></button></div>
+</dialog>
+<script src="../../assets/characters/catalog.js"></script>
+<script src="../../menu/catalog.js"></script>
+<script src="../../shared/club.js"></script>
+<script src="../../shared/pause.js"></script>
+<script src="../../shared/game-ui.js"></script>
+<script src="duel.js"></script>
+<script src="players.js"></script>
+<script src="scene.js"></script>
+<script src="game.js"></script>
+</html>

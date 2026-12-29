@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Реликвии Баревича · Баревич</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../shared/game-ui.css">
+<link rel="stylesheet" href="../../shared/pause.css">
+<link rel="stylesheet" href="../../shared/scoreboard.css">
+<link rel="stylesheet" href="../../shared/loading.css">
+<body>
+<script src="../../shared/loading.js"></script>
+<main>
+  <canvas id="scene" width="1672" height="941" aria-label="Поле артефактов. Сдвигай одинаковые предметы вместе свайпом."></canvas>
+  <button id="prize" aria-label="Показать цепочку артефактов"></button>
+  <button id="undo" aria-label="Отменить ход" title="Отменить ход (Z)" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 4 3 10 9 16 M4 10H15Q21 10 21 16Q21 21 15 21"/>
+    </svg>
+  </button>
+  <div role="status" id="announcement"></div>
+  <dialog aria-label="Меню партии">
+<div class="game-info">
+    <h2></h2>
+    <div id="totals" hidden></div>
+    <canvas id="guide" width="1100" height="406" aria-label="Цепочка артефактов"></canvas>
+</div>
+<div id="choices"></div>
+  </dialog>
+</main>
+<script src="../../assets/characters/catalog.js"></script>
+<script src="../../menu/catalog.js"></script>
+<script src="../../shared/club.js"></script>
+<script src="../../shared/pause.js"></script>
+<script src="../../shared/scoreboard.js"></script>
+<script src="../../shared/game-ui.js"></script>
+<script src="model.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</html>

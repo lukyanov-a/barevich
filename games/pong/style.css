@@ -1,0 +1,9 @@
+*{box-sizing:border-box}
+body{margin:0;background:#130b09;color:#fff4d6;font:700 16px Arial,sans-serif;overflow:hidden;user-select:none}
+main{position:relative;width:100%;height:var(--field-height,100dvh);isolation:isolate}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#summary{white-space:pre-line}
+button:active{transform:scale(.97)}
+/* Перед дуэлью оставляем доступными профиль и правила из общей панели. */
+#lobby:not([hidden])~canvas{visibility:hidden}

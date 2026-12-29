@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Достать бармена · Баревич</title>
+<link rel="preload" as="image" href="../../assets/characters/Группы/За-стойкой/Прищур.png">
+<link rel="stylesheet" href="../../shared/opponents.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../shared/game-ui.css">
+<link rel="stylesheet" href="../../shared/pause.css">
+<link rel="stylesheet" href="../../shared/scoreboard.css">
+<link rel="stylesheet" href="../../shared/loading.css">
+<body>
+<script src="../../shared/loading.js"></script>
+<main>
+  <section id="lobby" aria-labelledby="pickTitle">
+    <h1 id="pickTitle">Выбери бармена</h1>
+    <p>Слабость бармена · +3% злости</p>
+    <div id="opponents"></div>
+  </section>
+  <section id="bar" aria-label="Барная стойка">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div id="look" role="status"></div>
+    <output id="result"></output>
+    <output id="suspicion" hidden><span></span></output>
+    <div id="items">
+      <button id="mug"><span>Кружка</span></button>
+      <button id="peanut"><span>Арахис</span></button>
+      <button id="bell"><span>Звонок</span></button>
+      <button id="napkin"><span>Салфетка</span></button>
+      <button id="ice"><span>Лёд</span></button>
+      <button id="crackers"><span>Сухарики</span></button>
+      <button id="coaster"><span>Бирдекель</span></button>
+    </div>
+    <output id="flight" hidden>В полёте</output>
+    <button id="hide" hidden><span>Убрать руку</span></button>
+  </section>
+  <dialog aria-labelledby="heading">
+    <div class="game-info">
+      <h1 id="heading"></h1><p id="summary"></p>
+    </div>
+    <div id="choices"><button id="resume"></button><button id="sound"></button></div>
+  </dialog>
+</main>
+<script src="../../assets/characters/catalog.js"></script>
+<script src="../../menu/catalog.js"></script>
+<script src="../../shared/club.js"></script>
+<script src="../../shared/pause.js"></script>
+<script src="../../shared/scoreboard.js"></script>
+<script src="../../shared/game-ui.js"></script>
+<script src="pranks.js"></script>
+<script src="scene.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

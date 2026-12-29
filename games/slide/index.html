@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Пивной боулинг · Баревич</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../shared/game-ui.css">
+<link rel="stylesheet" href="../../shared/pause.css">
+<link rel="stylesheet" href="../../shared/scoreboard.css">
+<link rel="stylesheet" href="../../shared/loading.css">
+<body>
+<script src="../../shared/loading.js"></script>
+<main>
+  <canvas aria-label="Стойка. Коснись значка стакана или нажми 1–4 для выбора заказа. Сдвинь руку в сторону, толкни стакан вверх и отпусти. Стрелки вверх и вниз меняют силу, влево и вправо двигают руку. Пробел отправляет стакан."></canvas>
+  <div id="power"><b>Сила <output></output></b>
+    <div class="track"><i id="fill"></i><i id="zone"></i><i id="edge"></i><i id="previous"></i><i id="tip"></i></div>
+  </div>
+  <button id="call" type="button" disabled aria-label="Позвать официанта">
+    <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+      <path d="M5 38h38M8 32a16 16 0 0 1 32 0ZM24 16v-5m-4 0h8M14 28q1-4 6-6M6 17l-3-3m39 3 3-3"/>
+    </svg>
+    <span>Официант</span><b id="count">0</b>
+  </button>
+  <dialog aria-labelledby="heading">
+    <div class="game-info"><h1 id="heading"></h1><p id="summary"></p></div>
+    <div id="choices"><button id="resume">Ещё раз</button></div>
+  </dialog>
+</main>
+<script src="../../assets/characters/catalog.js"></script>
+<script src="../../menu/catalog.js"></script>
+<script src="../../shared/club.js"></script>
+<script src="../../shared/pause.js"></script>
+<script src="../../shared/scoreboard.js"></script>
+<script src="../../shared/game-ui.js"></script>
+<script src="model.js"></script>
+<script src="scene.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#160c0a;color:#fff4db;font:700 clamp(14px,2.1vmin,22px) Arial,sans-serif;user-select:none}
+button{color:inherit;font:inherit;cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation;min-width:44px;min-height:44px}
+button:focus-visible{outline:3px solid #fff;outline-offset:1px}
+button:active{scale:.96;filter:brightness(1.25)}
+button:hover{filter:brightness(1.2)}
+[hidden]{display:none!important}
+main{--amber:#ffca56;--ink:#1b0e08;position:relative;height:var(--field-height);display:grid;grid-template-rows:minmax(0,1fr);isolation:isolate;background:#110a09}
+#bar{position:relative;min-height:0;overflow:hidden;isolation:isolate;container-type:size;background:#251009}
+#bar::before{content:"";position:absolute;inset:0 0 46%;background:#1b0d06;z-index:-1}
+#scene{display:block;width:100%;height:100%;pointer-events:none}
+#look,#result,#items span,#hide span{
+  padding:.38em .85em;border:1px solid #ffca725c;border-radius:20px;
+  background:linear-gradient(#341b10f7,#140807f5);box-shadow:0 3px 8px #170804ad;
+  white-space:nowrap;pointer-events:none
+}
+#look,#result{position:absolute;top:2%;left:50%;translate:-50%;font-size:clamp(14px,2.4vmin,22px);color:#aff7b6}
+#look[data-watch=front]{color:#ffcebc;border-color:#ff735d;background:#651912}
+#look[data-watch=warning],#hide.urgent span{color:white;background:#ad2809;border-color:#ffb145}
+#result{top:42%;left:2%;translate:0;font-size:clamp(12px,2.2vmin,20px);color:#ffe8b6}
+#result.right{left:auto;right:2%}
+#result:empty{display:none}
+#suspicion{
+  position:absolute;top:10%;left:2%;width:clamp(128px,24cqw,310px);aspect-ratio:4;
+  display:grid;place-items:start center;padding-top:0;
+  pointer-events:none;border:2px solid #ffbc63;border-radius:8px;
+  background:#190d0c url("../../assets/characters/Группы/За-стойкой/Прищур.png") 0 0/200% 400% no-repeat;
+  box-shadow:0 3px 10px #180611cf;color:#ffe1fa;
+  font-size:clamp(12px,2.4cqh,20px);font-weight:900;white-space:nowrap
+}
+#suspicion.right{left:auto;right:2%}
+#suspicion span{
+  position:absolute;top:100%;margin-top:-2px;padding:.25em .6em;border-radius:0 0 8px 8px;
+  background:#4d123f;border:1px solid #f593e0
+}
+#items button[data-repeat]::after{
+  content:attr(data-repeat);position:absolute;top:0;left:50%;translate:-50%;
+  font-size:clamp(10px,1.9cqh,16px);color:#fff3fb;white-space:nowrap;
+  background:#64194d;border:1px solid #ffabe4;border-radius:10px;padding:.12em .36em
+}
+#items{position:absolute;inset:53% 0 0;display:grid;grid-template-columns:repeat(7,1fr);
+  grid-template-areas:"napkin mug ice peanut crackers bell coaster"}
+#mug{grid-area:mug} #peanut{grid-area:peanut} #bell{grid-area:bell}
+#napkin{grid-area:napkin} #ice{grid-area:ice} #crackers{grid-area:crackers} #coaster{grid-area:coaster}
+#items button{position:relative;display:flex;align-items:end;justify-content:center;padding-bottom:max(2cqh,env(safe-area-inset-bottom));border-radius:12px}
+#items button:focus-visible,#hide:focus-visible{outline-offset:-4px}
+#items span{font-size:clamp(12px,min(1.57cqw,2.75cqh),22px);padding:.43em .5em;border-color:#e6ac58;color:#fff4d8}
+#items span::after{content:attr(data-gain);color:var(--amber);margin-left:.35em}
+#items button:enabled:hover span{background:#713611}
+#items button::before{
+  content:attr(data-stock);position:absolute;right:9%;top:23%;
+  display:grid;place-items:center;min-width:1.55em;height:1.55em;border-radius:50%;
+  font-size:clamp(12px,2.1vmin,19px);font-weight:900;color:#2d1305;
+  background:linear-gradient(#fff0af,#eda43f);border:1px solid #fff3bd;
+  box-shadow:0 2px 6px #160600cc;pointer-events:none
+}
+#items button:disabled{cursor:default;filter:grayscale(1);opacity:.68}
+#items button:disabled span::after{color:#c6c2bf}
+#items button:disabled::before{background:#24140b;color:white;border-color:#99866f}
+#items [data-risk=seen] span{background:#771b12;border-color:#ff8266;color:#ffebe3}
+#items [data-risk=seen] span::after,#items [data-risk=soon] span::after{font-weight:900;color:#fff}
+#items [data-risk=soon] span{background:#723a08;border-color:#ffd14d}
+#items [data-risk=clear] span{border-color:#90dd91}
+#look[data-watch=moving]{color:#fff2c2}
+#look{max-width:98%;font-size:clamp(13px,min(2.4vmin,4vw),22px)}
+#flight{
+  position:absolute;bottom:3cqh;left:50%;translate:-50%;pointer-events:none;
+  color:#b5ffbd;background:#152215ef;border:1px solid #90dd91;border-radius:20px;
+  padding:.38em 1em;font-size:clamp(14px,2.4vmin,22px)
+}
+#hide{position:absolute;inset:38% 0 0;width:100%;display:flex;justify-content:center;align-items:end;padding-bottom:max(3cqh,env(safe-area-inset-bottom))}
+#hide span{position:relative;overflow:hidden;border:2px solid #ffcf75;color:white;background:#291207;min-width:min(65vw,340px);font-size:clamp(16px,2.8vmin,24px);padding:.55em}
+#hide span::after{content:"";position:absolute;bottom:0;left:0;height:5px;width:var(--progress);background:#ffcb54}
+#summary{white-space:pre-line}
+@container (max-aspect-ratio: 6/5) or (width < 490px){
+  #scene{--compact:1}
+  #items{grid-template-columns:repeat(12,1fr);grid-template-rows:55% 45%;
+    grid-template-areas:"mug mug mug mug peanut peanut peanut peanut bell bell bell bell"
+                        "napkin napkin napkin ice ice ice crackers crackers crackers coaster coaster coaster"}
+  #items button{padding-bottom:.8cqh}
+  #items button::before{right:10%;top:28%}
+  #items button:nth-child(n+4)::before{right:6%;top:13%}
+  #items span{font-size:clamp(11px,3.1cqw,19px);padding:.32em .45em}
+  #items button:nth-child(n+4) span{font-size:clamp(11px,2.85cqw,18px)}
+}
+@container (490px <= width < 820px) and (aspect-ratio > 6/5){
+  #items button span{font-size:clamp(11px,2.1cqw,14px);min-width:80%;padding:.17em .24em;border-radius:12px}
+  #items button span::after{display:block;margin:0;font-size:1em;line-height:1.05}
+}
+@container (width < 470px){
+  #items button:nth-child(n+4) span{min-width:80%;padding:.22em .28em;border-radius:12px}
+  #items button:nth-child(n+4) span::after{display:block;margin:0;font-size:1em;line-height:1.05}
+}
+@media(max-height:500px){
+  body{font-size:13px}
+  #look,#result{font-size:12px;padding:3px 8px}
+  #hide span{padding:.32em .8em}
+}
+#lobby:not([hidden])~:not(dialog){visibility:hidden}
+#lobby:not([hidden]){position:absolute;inset:0;background-image:linear-gradient(#1b07078c,#130803e6),url("../../assets/pub/tapBar.png")}
+#lobby #pickTitle{margin:0}
+#lobby p{margin:1vmin 0 2vmin;text-shadow:0 2px 6px black;font-size:clamp(12px,2.4vmin,18px)}
+#opponents button{height:min(calc((var(--field-height) - max(21vmin,68px))/2),360px)}
+body:has(#look[data-watch=warning],#look[data-watch=front]) #gameNav .speaking{display:none}
+#gameNav:has(.speaking)~main #look:not([data-watch=warning],[data-watch=front]){visibility:hidden}

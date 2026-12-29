@@ -1,0 +1,45 @@
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+:root{--ink:#180c0a;--butter:#fff0c1;--gold:#ffbc46;--green:#c0fa62;--type:Impact,"Arial Narrow","DejaVu Sans Condensed",sans-serif}
+body{margin:0;background:#100808;color:var(--butter);font:700 22px Arial,sans-serif;overflow:hidden;height:100dvh}
+#stage{position:absolute;width:1600px;height:940px;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--zoom,1));overflow:hidden;background:#160e0e;isolation:isolate}
+button{color:inherit;background:none;border:0;cursor:pointer;font:inherit;transition:filter .12s,transform .12s;touch-action:manipulation}
+button:hover{filter:brightness(1.24)}
+button:active{transform:translateY(3px) scale(.98)}
+button:focus{outline:none}button:focus-visible{outline:4px solid #fcffb7;outline-offset:3px}
+button:disabled{opacity:.55;cursor:default}
+svg{width:1em;height:1em;flex:none;vertical-align:middle}
+b,h1,h2,.gold,.round{font:normal 32px var(--type);text-transform:uppercase;letter-spacing:.5px}
+small{display:block;color:#ffca78;font:bold 16px Arial;letter-spacing:1.75px;text-transform:uppercase}
+#tools,.round,.gold{display:flex;align-items:center}
+#tools{position:absolute;right:26px;top:14px;gap:12px}
+.round{background:linear-gradient(#412219,#190c0b);color:#ffdc95;border:3px solid #b4763e;border-radius:50%;width:56px;height:56px;justify-content:center;box-shadow:0 4px 0 #120808,inset 0 0 0 3px #26100e}
+.round svg{font-size:26px}
+h1{margin:8px 0 0;font-size:153px;line-height:.98;letter-spacing:.5px}
+h1 span{display:block;position:relative;width:max-content;color:#fff4cd;-webkit-text-stroke:13px #1c0908;paint-order:stroke fill;text-shadow:0 7px 0 #c67c44,0 13px 0 #490f08}
+h1 span+span{font-size:181px;color:#ffbf37;text-shadow:0 7px 0 #c04a07,0 13px 0 #4d1005}
+.gold{position:relative;justify-content:center;gap:18px;width:100%;border:3px solid #ffd25a;box-shadow:inset 0 3px #fff3a3,inset 0 -4px #ee7903,0 7px 0 #9c3d07,0 10px 0 #1c0603,0 13px 26px #160504a3;border-radius:17px;background:linear-gradient(170deg,#ffdc5a 0 48%,#ffb313 49%,#ff960e);color:#301006;font-size:44px;min-height:91px;text-shadow:0 2px #ffe771}
+.gold svg{font-size:.77em}
+dialog{position:fixed;inset:50% auto auto 50%;margin:0;padding:38px 44px 42px;text-align:center;background:radial-gradient(at center top,#512d1b,#21100e 65%);border:3px solid #bf813e;border-radius:25px;box-shadow:0 0 0 6px #160907,0 24px 70px #000b,inset 0 0 0 5px #27100a;color:var(--butter);width:620px;max-height:920px;max-width:none;transform:translate(-50%,-50%) scale(var(--zoom,1));overflow:auto}
+dialog::backdrop{background:#090508bb;backdrop-filter:blur(4px)}
+dialog h2{font-size:60px;margin:6px 0 16px;color:#ffce58;text-shadow:0 4px 0 #7f2909}
+dialog p{margin:12px 0 19px;line-height:1.35}
+dialog small{color:var(--green)}
+#buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:15px;margin-top:22px}
+#buttons button:not(.gold){flex:auto}
+#buttons .gold{font-size:34px;min-height:73px;margin-bottom:10px}
+.line{display:flex;justify-content:space-between;align-items:center;padding:11px 1px;border-bottom:1px solid #835b37;font-size:20px;text-align:left;gap:18px}
+.line b{font-size:24px;color:var(--gold)}
+
+#game,#scene{position:absolute;inset:0}
+#tools{top:17px}
+#zones{position:absolute;inset:92px 0 0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:414px 1fr}
+#zones button{outline:0;transform:none;touch-action:none}
+#status{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);border-radius:11px;background:#170907ee;border:2px solid #966333;padding:7px 26px;color:#ffe0a2;text-align:center;pointer-events:none;white-space:nowrap;font-size:22px}
+#status:empty{display:none}
+#content p{font-size:22px;line-height:1.45}
+#content p strong{color:var(--green)}
+kbd{display:inline-block;background:#ffdd91;color:#160905;min-width:35px;font:bold 21px Arial;border-radius:6px;padding:4px 8px;box-shadow:0 3px #ac7434}
+.line span{text-align:right}
+dialog h2{line-height:1.05}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

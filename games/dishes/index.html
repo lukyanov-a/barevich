@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Посудный день · Баревич</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../shared/game-ui.css">
+<link rel="stylesheet" href="../../shared/pause.css">
+<link rel="stylesheet" href="../../shared/scoreboard.css">
+<link rel="stylesheet" href="../../shared/loading.css">
+<body>
+<script src="../../shared/loading.js"></script>
+<main>
+  <section id="room" aria-label="Столы в зале">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <button id="kitchen"><span>Кухня</span></button>
+  </section>
+  <footer>
+    <div id="tray"><span>Поднос <b id="load">0 / 4</b></span><i></i><i></i><i></i><i></i></div>
+    <output id="hint"></output>
+  </footer>
+  <dialog aria-labelledby="heading">
+    <div class="game-info">
+      <h1 id="heading"></h1><p id="summary"></p>
+    </div>
+    <div id="choices"><button id="resume"></button><button id="sound"></button></div>
+  </dialog>
+</main>
+<script src="../../assets/characters/catalog.js"></script>
+<script src="../../menu/catalog.js"></script>
+<script src="../../shared/club.js"></script>
+<script src="../../shared/pause.js"></script>
+<script src="../../shared/scoreboard.js"></script>
+<script src="../../shared/game-ui.js"></script>
+<script src="dishes.js"></script>
+<script src="scene.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

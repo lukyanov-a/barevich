@@ -1,0 +1,162 @@
+'use strict';
+const el=id=>document.getElementById(id);
+let tab=0,audio;
+function sound(type){
+  if(!Club.load().sound||!window.AudioContext)return;
+  audio??=new AudioContext();
+  if(audio.state==='suspended')audio.resume().catch(()=>{});
+  const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;
+  const [a,b,len]=({good:[490,990,.13],bad:[195,48,.23],click:[210,115,.07],win:[330,1320,.31],beat:[147,38,.16]})[type];
+  o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+len);
+  v.gain.setValueAtTime(.055,t);v.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(v);v.connect(audio.destination);o.start();o.stop(t+len)
+}
+function row(name,sub,button=''){
+  return '<div class="row"><span>'+name+'<small>'+sub+'</small></span>'+button+'</div>'
+}
+const paths={
+  games:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  heroes:'M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M3 21v-2a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v2 M18 5q6 3 0 6 M20 14q3 1 3 6',
+  store:'M3 10v11h18V10 M2 8l2-5h16l2 5q0 6-5 2-2 4-5 0-3 4-5 0-5 4-5-2Z M9 21v-6h6v6',
+  mug:'M4 8v12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V8 M16 10h3q2 0 2 2v3q0 2-2 2h-3 M8 12v5 M12 12v5 M5 9c-5 0-4-7 1-6q4-4 7 0c6-1 6 7 0 6Z',
+  cup:'M6 3h12v5a6 7 0 0 1-12 0Z M6 5H2q0 7 6 7 M18 5h4q0 7-6 7 M12 15v5 M7 21h10',
+  coin:'M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0 M12 7l4 5-4 5-4-5z',
+  play:'M6 4v16l13-8Z',down:'M6 9l6 6 6-6',right:'M9 5l7 7-7 7',
+  check:'M4 13l5 5L20 6'
+};
+function icon(name){
+  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(name==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>'
+}
+el('brand').innerHTML=icon('mug')+'Баревич';
+el('links').innerHTML=['Игры','Герои','Лавка','Hoppd','Награды'].map((name,i)=>
+  '<button data-tab="'+i+'">'+icon(['games','heroes','store','mug','cup'][i])+name+'</button>').join('');
+let selection=0;
+const selectionKey=Club.key('barevich.cover');
+try{selection=Math.max(0,Catalog.findIndex(({id})=>id===sessionStorage.getItem(selectionKey)))}catch{}
+function launch(){
+  const {id}=Catalog[selection];
+  try{sessionStorage.setItem(selectionKey,id)}catch{}
+  location.href='games/'+id+'/index.html'
+}
+function feature(p){
+  const {id,name,cover:src,genre,pitch:goal}=Catalog[selection];
+  const [top,...rest]=name.split(' '),bottom=rest.join(' ');
+  return '<div class="artwork '+id+'" style="--cover:url('+new URL(src,document.baseURI).href+')"></div>'+
+    '<div class="pitch"><div class="genre">'+genre+(p.wins[id]?'<span>Рекорд · '+p.best[id]+'</span>':'')+'</div>'+
+    '<h1>'+top+' <strong>'+bottom+'</strong></h1><p>'+goal+'</p>'+
+    '<div class="start"><button class="gold" id="launch">'+icon('play')+'Играть</button>'+
+    '<button id="rules">'+GameUI.icon('help')+'Как играть</button></div></div>'
+}
+function updateCharacter(p){
+  const hero=p.hero,name=Club.heroes[hero];
+  const profile=el('profile');
+  profile.innerHTML='<i class="cast-face" aria-hidden="true"></i><span>Герой<strong>'+name+'</strong></span>'+icon('down');
+  profile.firstChild.append(GameUI.coasterPortrait(hero));
+  profile.setAttribute('aria-label','Сменить героя · '+name);
+}
+function selectCover(i,p,animate=false){
+  selection=i;updateCharacter(p);
+  el('feature').innerHTML=feature(p);
+  document.querySelectorAll('.cover').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  GameUI.revealCover(el('list').querySelector('.covers'),animate)
+}
+function stepCover(delta){
+  selectCover((selection+delta+Catalog.length)%Catalog.length,Club.load(),true)
+}
+function listing(p){
+  const items=Catalog.map(({id,name,cover},i)=>
+      '<button class="cover '+id+'" data-id="'+id+'" aria-pressed="'+(selection===i)+'"><img draggable="false" alt="" src="'+cover+'">'+
+      '<span>'+name+'</span>'+(p.wins[id]?'<i aria-label="Пройдено">'+icon('check')+'</i>':'')+'</button>').join('');
+  return GameUI.shelf('Выбор игры',items)+
+    '<div class="preview"><div id="feature" aria-live="polite">'+feature(p)+'</div>'+
+    '</div>'
+}
+function roster(){
+  GameUI.roster({
+    gameId:Catalog[selection].id,
+    refresh:()=>menu(tab,true)
+  })
+}
+function shop(p){
+  const price=Club.price(p),owned=p.goods[2];
+  return '<h2>Лавка Баревича</h2><p>Первая победа в игре приносит 25 монет, повторная даёт 6. За 100 сортов скидка 10%.</p>'+
+    row(Club.cap.name,Club.cap.effect,'<button class="gold" data-buy="cap" '+(p.coins<price||owned?'disabled':'')+'>'+(owned?'Куплено':price+' мон.')+'</button>')
+}
+function hoppd(p){
+  const n=Club.size(p),i=p.offer;
+  return '<h2>Hoppd · '+n+'/100</h2><h3>'+(n===100?'Хмельной профессор':n>=50?'Крафтовый егерь':n>=10?'Дегустатор':'Пивной нуб')+'</h3>'+
+    (i===null?'<p>Жди новый сорт после игры.</p>':row(Club.beers[i],i in p.book?'Знакомый вкус':'Новый сорт','<button class="gold" id="stamp">Чекин +'+(i in p.book?1:10)+'</button>'))+
+    (n===100?'<p>Открыт Hoppd-Эликсир · скидка 10%</p>':'<p>Следующая отметка · '+(10*Math.ceil((n+1)/10))+' сортов</p>')+
+    '<p>Выбери сорт «На пробу». От него зависит раскачка подноса в игре «Руки из жопы».</p>'+
+    Object.keys(p.book).sort((a,b)=>p.book[b]-p.book[a]).map(j=>row(Club.beers[j],'Первый чекин · визит '+p.book[j],'<button data-fav="'+j+'" aria-pressed="'+(p.favorite===+j)+'">'+(p.favorite===+j?'✓ В заказе':'На пробу')+'</button>')).join('')
+}
+function awards(p){
+  const hints=[['Завсегдатай','Выиграй в семи разных играх.'],['Все игры','Выиграй во всех играх сборника.']];
+  const last=p.last,game=Catalog.find(g=>g.id===last?.id);
+  const completed=Club.count(p);
+  return '<h2>Пройдено игр · '+completed+' / '+Catalog.length+'</h2>'+
+    (game?row('Последняя игра · '+game.name,last.score+' очк. · +'+last.coins+' мон.'):'')+
+    '<h2>Бирдекели</h2>'+Album.awards.map(([id,name,task,story,sign,color])=>
+    row(name,Album.has(id)?story:task,'<div class="seal" style="background:'+(Album.has(id)?color:'#28181a')+'">'+(Album.has(id)?sign:'?')+'</div>')).join('')+
+    '<h2>Достижения</h2>'+Object.keys(p.badges).map(name=>row('★ '+name,'Получено')).join('')+
+    hints.filter(([name])=>!p.badges[name]).map(([name,desc])=>row('☆ '+name,desc)).join('')+
+    '<h2>Личные рекорды</h2>'+Catalog.map(({id,name})=>row(name,'Победы '+(p.wins[id]||0)+' / '+(p.attempts[id]||0),p.best[id]||'—')).join('')
+}
+function menu(next=tab,keep=false){
+  if(next===1)return roster();
+  tab=next;
+  el('hall').hidden=false;
+  const p=Club.load();
+  const home=tab===0;
+  el('hall').classList.toggle('home',home);
+  updateCharacter(p);
+  el('money').innerHTML=icon('coin')+p.coins;
+  el('money').setAttribute('aria-label','Монеты · '+p.coins);
+  el('audio').innerHTML=GameUI.icon(p.sound?'sound':'muted');
+  el('audio').setAttribute('aria-pressed',String(p.sound));
+  el('audio').title=p.sound?'Выключить звук':'Включить звук';
+  document.querySelectorAll('[data-tab]').forEach((b,i)=>b.setAttribute('aria-pressed',String(tab===i)));
+  document.querySelector('[data-tab="3"]').classList.toggle('unread',p.offer!==null);
+  const warning=Club.persistent?'':'<p class="warning">Хранилище закрыто. Прогресс действует до выхода.</p>';
+  const content=({0:listing,2:shop,3:hoppd,4:awards})[tab](p);
+  el('list').innerHTML=warning+(home?content:'<div class="panel">'+content+'</div>');
+  if(!keep)el('list').scrollTop=0;
+  if(home)GameUI.bindShelf(el('list').querySelector('.covers'))
+}
+el('profile').onclick=roster;
+el('audio').onclick=()=>{const p=Club.load();p.sound=!p.sound;Club.save(p);sound('click');menu(tab,true)};
+el('list').style.touchAction='pan-y';
+GameUI.swipe(el('list'),{
+  accept:e=>!!e.target.closest('#feature')&&!e.target.closest('button'),
+  swipe:x=>{if(x)stepCover(-x)}
+});
+el('hall').addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  const q=b.dataset,p=Club.load();
+  if(q.tab||q.jump)menu(+(q.tab||q.jump));
+
+  if(b.id==='launch')launch();
+  if(b.id==='rules')GameUI.help(Catalog[selection],launch);
+  if(b.classList.contains('cover'))return selectCover(Catalog.findIndex(({id})=>id===q.id),p);
+  if(q.fav){p.favorite=p.favorite===+q.fav?null:+q.fav;Club.save(p);menu(3,true)}
+  if(q.buy&&Club.buy(p)){Club.save(p);sound('good');menu(2,true)}
+  if(b.id==='stamp'&&p.offer!==null){Club.stamp(p,p.offer);Club.save(p);sound('good');menu(3)}
+});
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+  if(e.key==='Escape'&&tab){menu(0);el('launch').focus()}
+  else if(!tab){
+    const step={ArrowUp:-1,ArrowDown:1,ArrowLeft:-1,ArrowRight:1}[e.key];
+    if(step){
+      e.preventDefault();stepCover(step);
+      el('launch').focus({preventScroll:true})
+    }else if(e.key==='Enter'&&document.activeElement===document.body)launch()
+  }
+});
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+const player=Club.load();
+if(player.offer===null)Club.visit(player);
+for(let i=0;i<5;i++)if(Album.has('beer'+i)&&!(i in player.book))Club.stamp(player,i);
+Club.save(player);
+menu();
