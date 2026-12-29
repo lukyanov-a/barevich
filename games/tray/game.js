@@ -27,12 +27,12 @@ const warnings={
 };
 function showVenue(){
   const name=Delivery.venues[state.venue].name;
-  document.body.style.setProperty('--room','url('+venueArt(state.venue)+'.png)');
+  document.body.style.setProperty('--room','url('+venueArt(state.venue)+'.webp)');
   modal.querySelector('small').textContent='Руки из жопы · '+name;
 }
 function changeVenue(i){
   const p=Club.load();
-  p.trayVenue=locations[i];Club.save(p);restart()
+  p.trayVenue=locations[i];Club.save(p);restart(locations[i])
 }
 function hud(){
   GameUI.score({
@@ -67,10 +67,9 @@ function hud(){
   $('left').classList.toggle('down',held===-1);
   $('right').classList.toggle('down',held===1);
 }
-function reset(){
+function reset(venue=state?.venue??preferredVenue(Club.load())){
   const p=Club.load();
   sound=p.sound;
-  const venue=locations.includes(p.trayVenue)?p.trayVenue:'room';
   lastSpeaker=null;
   state=Delivery.start(p.hero,Club.count(p),Club.sample(p)?.[1]||0,Math.random,venue);
   showVenue();GameUI.sync();
@@ -171,9 +170,9 @@ function panel(){
   $('audio').textContent=sound?'Звук вкл.':'Звук выкл.';
   modal.showModal();$('resume').focus();
 }
-function restart(){
+function restart(venue=state.venue){
   const p=Club.load();p.tray=null;Club.save(p);
-  modal.close();reset();
+  modal.close();reset(venue);
 }
 $('audio').onclick=()=>{
   const p=Club.load();p.sound=sound=!sound;Club.save(p);
@@ -200,7 +199,7 @@ GameUI.swipe(document.querySelector('canvas'),{
 });
 const keys={KeyA:-1,KeyD:1,ArrowLeft:-1,ArrowRight:1};
 GameUI.mount({
-  settings:{label:'Выбрать зал',current:()=>locations.indexOf(state.venue),apply:changeVenue,
+  settings:{label:'Выбрать зал',current:()=>locations.indexOf(state.venue),prepare:i=>loadArt(locations[i]),apply:changeVenue,
     options:()=>{
       const best=Club.load().trayBest;
       return locations.map(id=>[Delivery.venues[id].name,'Рекорд '+(best?.[id]??0)])
@@ -210,7 +209,7 @@ GameUI.mount({
   hero:()=>state?.hero??Club.load().hero,traits:()=>Club.perks.tray,
   helpNote:()=>'Хмель '+state.hop+'%'+(state.drift?'. Хмель усиливает раскачку.':''),
   freeze:()=>{panel();return modal.open},resume:()=>modal.close(),
-  progress:()=>!state.end&&!!(state.tick),restart,change:restart
+  progress:()=>!state.end&&!!(state.tick),restart,change:()=>restart()
 });
 window.addEventListener('keydown',e=>{
   if(modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
@@ -233,15 +232,18 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 window.addEventListener('pagehide',()=>{if(running){stop();save()}});
 window.addEventListener('blur',()=>{if(running)GameUI.pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)GameUI.pause()});
-async function loadArt(){
-  const art={};
-  await Promise.all([...locations,'guests','party','cargo','picnic','summer','winter','night','staff','tray'].map(async name=>{
-    const img=new Image();img.src=locations.includes(name)?venueArt(name)+'.png':
-      Characters.url(name==='tray'?'Руки/Поднос':'Гости/Прохожие/'+name);await img.decode();art[name]=img;
-  }));
-  return art
+const art={};
+function preferredVenue(p){
+  return locations.includes(p.trayVenue)?p.trayVenue:'room'
 }
-GameLoader.run(loadArt(),art=>{
+async function loadArt(venue){
+  const {left,right}=Delivery.venues[venue];
+  const files=new Set([venue,'tray',...[...left,...right].map(name=>traySprites[name][0])]);
+  await Promise.all([...files].map(name=>GameLoader.image(art,name,locations.includes(name)?venueArt(name)+'.webp':
+    Characters.url(name==='tray'?'Руки/Поднос':'Гости/Прохожие/'+name))));
+}
+const profile=Club.load();
+GameLoader.run(loadArt(profile.tray&&!profile.tray.end?profile.tray.venue||'room':preferredVenue(profile)),()=>{
   draw=makeScene(document.querySelector('canvas'),art);
   const p=Club.load();
   if(p.tray&&!p.tray.end){

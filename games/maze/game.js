@@ -31,8 +31,10 @@ $('sound').onclick=()=>{prefs.sound=!prefs.sound;Club.setSound(prefs.sound);soun
 function fit(){
   const scale=Math.min(innerWidth/1500,(innerHeight-document.getElementById('gameNav').offsetHeight)/948);
   document.documentElement.style.setProperty('--zoom',scale);
+  Art.resize();
 }
-window.addEventListener('resize',fit);soundUI();
+new ResizeObserver(()=>{if(loaded){fit();draw(performance.now())}}).observe($('bar'));
+soundUI();
 let selected=prefs.level,mode='loading',state,dialog=$('modal'),loaded=false;
 let message='';
 let popup=null,motion=null,route=[],hover=[],buffer=[],pressed=[],aim=-1,lastAction=0;
@@ -70,7 +72,8 @@ function hud(msg=''){
     player:Scoreboard.lives(Maze.maxLives-s.hits,Maze.maxLives,s.shield>1),
     score:s.points,
     target:{name:'Ходы',detail:s.turn+' / '+r.par,icon:'goal',label:'Норма ходов',value:s.turn,max:r.par,segments:8},
-    note:'Зал '+(s.index+1)+' · '+r.name+' · '+(s.cargo?'Вернись ко входу':'Забери «Кислый Гейзер»')+(s.duck?' · ★ Утка':'')
+    note:'Зал '+(s.index+1)+' · '+r.name+' · '+(s.cargo?'Вернись ко входу':'Забери «Кислый Гейзер»')+
+      ' '+roomBearing(s.pos,s.cargo?r.start:r.goal)+(s.duck?' · ★ Утка':'')
   });
   for(const key of ['hop','urge','fuel']){
     $(key).value=s[key];$(key).parentElement.title=$(key).getAttribute('aria-label')+' '+s[key]+'%';
@@ -334,7 +337,7 @@ GameUI.mount({
     row.append(canvas)
   },
   freeze:()=>{pause();return mode==='pause'},resume,progress:inProgress,
-  restart:()=>start(selected),change:()=>start(selected)
+  restart:()=>start(selected),prepareHero:Art.loadHero,change:()=>start(selected)
 });
 GameLoader.run(Art.load(),()=>{
   loaded=true;start(selected);

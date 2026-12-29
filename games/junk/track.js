@@ -3,10 +3,13 @@ const Track=(()=>{
   const canvas=document.querySelector('canvas'),g=canvas.getContext('2d',{alpha:false});
   const pics={},H=900,horizon=266,foot=754;
   let W,lane,center,heroH;
+  function loadHero(i){
+    const {file,frames}=runners[i];
+    return GameLoader.image(pics,file,Characters.url(file+(frames?'/Бег':'/Портрет')))
+  }
   async function load(){
-    await Promise.all([RoadNPC.load(),...['cargo','sunset',...runners.map(r=>r.file)].map(async name=>{
-      const i=pics[name]=new Image();i.src=['cargo','sunset'].includes(name)?'../../assets/junk/'+name+'.png':Characters.url(name+(RunFrames[name+'/Бег']?'/Бег':'/Портрет'));await i.decode()
-    })]);
+    await Promise.all([RoadNPC.load(),loadHero(Club.load().hero),
+      ...['cargo','sunset'].map(name=>GameLoader.image(pics,name,'../../assets/junk/'+name+'.webp'))]);
     resize();
   }
   function resize(){
@@ -264,5 +267,5 @@ const Track=(()=>{
       g.fillStyle=vignette;g.fillRect(0,0,W,H)
     }
   }
-  return {load,draw,resize}
+  return {load,loadHero,draw,resize}
 })();

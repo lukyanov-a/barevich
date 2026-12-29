@@ -3,21 +3,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Баревич · Сборник</title>
+<link rel="stylesheet" href="shared/loading.css">
 <link rel="stylesheet" href="menu/base.css">
 <link rel="stylesheet" href="menu/hall.css">
 <link rel="stylesheet" href="shared/game-ui.css">
+<body>
+<script src="shared/loading.js" data-home></script>
 <main>
 <section id="hall">
-  <header>
-    <button id="brand" data-jump="0"></button>
-    <nav id="links" aria-label="Главное меню"></nav>
-    <div class="account">
-      <b id="money"></b>
-      <button id="audio" aria-label="Звук"></button>
-      <button id="profile"></button>
+  <p class="warning" hidden>Хранилище закрыто. Прогресс действует до выхода.</p>
+  <div id="list">
+    <div class="preview">
+      <div id="brand"></div>
+      <div class="utilities">
+        <button id="audio" aria-label="Звук"></button>
+      </div>
+      <div id="feature" aria-live="polite"></div>
+      <button id="profile" aria-haspopup="dialog"></button>
     </div>
-  </header>
-  <div id="list"></div>
+  </div>
 </section>
 </main>
 <script src="menu/catalog.js"></script>
@@ -26,4 +30,5 @@
 <script src="shared/game-ui.js"></script>
 <script src="shared/album.js"></script>
 <script src="menu/hall.js"></script>
+</body>
 </html>

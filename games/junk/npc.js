@@ -8,7 +8,7 @@ const RoadNPC=(()=>{
     };
     await Promise.all(Object.entries(paths).map(async([key,path])=>{
       const img=images[key]=new Image();
-      img.src=Characters.url(path);await img.decode()
+      img.src=Characters.url(path);await GameLoader.decode(img)
     }))
   }
   function draw(g,key,x,y,lane,height,step,flip){

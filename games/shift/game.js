@@ -213,6 +213,7 @@ function visitScore(s,chasing=false){
 const mobile=$('nightScore');
 const pads=buttons.map((_,i)=>{
   const b=document.createElement('button');
+  b.dataset.lane=i+1;
   b.onclick=()=>{
     if(game.manualWaiter&&game.rows[i].some(p=>p.phase==='return'))waiterAction(i,true);
     else action(i)
@@ -239,13 +240,17 @@ function statusBar(events=[]) {
     const drinking=row.find(p=>p.phase==='drink');
     const cleanup=s.manualWaiter && empties && !distracted(s);
     const risk=!cleanup && !target && drinking && lastWarning(drinking);
-    pads[i].textContent=(i+1)+' · '+(cleanup?'Убрать':target?'Ходы '+due(target):
-      !row.length?'Пусто −'+breakCost:drinking?'Пьёт':'Сбор');
+    const info=document.createElement('span');
+    info.textContent=cleanup?'Убрать':target?'Ходы '+due(target):
+      !row.length?'Пусто −'+breakCost:drinking?'Пьёт':'Сбор';
     if(!cleanup && (target || drinking)){
       const detail=document.createElement('small');
       detail.textContent=target?orders[target.who].beer:risk?'Уйдёт! −'+departureCost(s,true):'Повтор −'+hitCost;
-      pads[i].append(detail);
+      info.append(detail);
     }
+    pads[i].replaceChildren(info);
+    pads[i].setAttribute('aria-label','Кран '+(i+1)+'. '+[...info.childNodes].map(n=>n.textContent).join('. '));
+    pads[i].setAttribute('aria-pressed',i===s.seat);
     pads[i].classList.toggle('urgent',!!risk || !!target&&due(target)<=3);
     returnButtons[i].setAttribute('aria-label','Официант, стол '+(i+1)+'. Пустых кружек '+empties);
     returnButtons[i].setAttribute('aria-pressed',i===s.waiter);
@@ -332,6 +337,7 @@ function waveBill(s){
   return '<div class="bill">'+items.map(([name,amount,style=''])=>
     '<span>'+name+'</span><b class="'+style+'">'+amount+'</b>').join('')+'</div>';
 }
+const waveFullscreen=GameUI.fullscreenButton();
 function showPanel(kind) {
   if(busy && game.result)return;
   stopClock();
@@ -356,13 +362,15 @@ function showPanel(kind) {
   $('copy').hidden=pause;
   if(portions)renderPortions();
   else if(!pause){
-    resultPortrait(game.hero,kind);
+    GameLoader.transition(()=>resultPortrait(game.hero,kind));
     const phrase=win?'Баревич тобой гордится. Редко, но метко.':next?(game.wave?'Горький как жизнь после 30. Но мы пьём!':'IPA — это не пиво, это крик души хмеля.'):'Ты что, на березовом соке? Бегом пересдавать, мешок с дрожжами!';
     const prize=win&&game.lives===maxLives&&globalThis.BarevichAlbum?.award('shift');
     if(prize)$('heading').textContent=prize;
     $('copy').innerHTML=GameUI.result({score:game.score,record:best})+'<p>«'+phrase+'»</p>'+waveBill(game);
   }
-  GameUI.actions($('shiftActions'),[$('resume'),soundButton],next?'step':win||kind==='lost'?'result':'');
+  const buttons=[$('resume'),soundButton];
+  if(next&&waveFullscreen)buttons.push(waveFullscreen);
+  GameUI.actions($('shiftActions'),buttons,next?'step':win||kind==='lost'?'result':'');
   veil.hidden=false;
   if(!veil.open)veil.showModal();
   home.inert=area.inert=true;
@@ -550,7 +558,7 @@ GameUI.mount({
   },
   freeze:()=>{showPanel('pause');return mode==='pause'},resume:hidePanel,
   progress:inProgress,restart:()=>begin(),
-  change:(_,name)=>{chosen=roster.indexOf(name);cast();if(game)begin()}
+  prepareHero:i=>loadBartender(i),change:(_,name)=>{chosen=roster.indexOf(name);if(game)begin()}
 });
 // Отмечаем принятый клик сразу, даже пока бармен заканчивает предыдущую подачу.
 function clickMark(x,y,waiter){
@@ -652,7 +660,7 @@ document.addEventListener('keydown',e=>{
   }
   if(mode!=='game')return;
   const k=e.code, seat=game.seat;
-  if(e.target.matches('.pause,#tips,#cancelQueue')){
+  if(e.target.matches('.pause,#tips,#cancelQueue,#nightLanes button')){
     if(k==='Space')return;
     if(/^Arrow(Up|Down)$|^Key[WSF]$/.test(k) || /^[1-5]$/.test(e.key))e.target.blur();
   }

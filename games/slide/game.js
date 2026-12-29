@@ -17,14 +17,16 @@ function save(){
   const p=Club.load();
   if(state.end){
     const win=state.end==='won',score=state.score;
-    coins=Club.settle(p,'slide',win,score,state.hero);
+    const extra=Slide.cleanBonus(state);
+    coins=Club.settle(p,'slide',win,score,state.hero)+extra;
+    p.coins+=extra;
     p.last={id:'slide',win,score,coins};p.slide=null;Club.visit(p)
   }else p.slide=state;
   Club.save(p)
 }
 function meter(value){
   force=value;
-  $('fill').style.width=$('tip').style.left=force+'%';
+  $('fill').style.height=$('tip').style.bottom=force+'%';
   $('power').querySelector('output').textContent=force?Math.round(force)+'%':''
 }
 function hud(){
@@ -33,9 +35,9 @@ function hud(){
   $('call').disabled=!count||!!motion||!!state.pending||!!state.end;
   $('call').setAttribute('aria-label','Позвать официанта. Пустых стаканов '+count);
   const {center,radius}=Slide.band(state);
-  $('zone').style.left=center-radius+'%';$('zone').style.width=radius*2+'%';
-  $('edge').style.left=Math.min(100,Slide.edge*100/Club.slideStats[state.hero].power)+'%';
-  $('previous').hidden=!state.previous;$('previous').style.left=(state.previous||0)+'%';
+  $('zone').style.bottom=center-radius+'%';$('zone').style.height=radius*2+'%';
+  $('edge').style.bottom=Slide.edgeForce(state)+'%';
+  $('previous').hidden=!state.previous;$('previous').style.bottom=(state.previous||0)+'%';
   const n=Slide.stock-state.misses;
   GameUI.score({
     player:{label:'Запас промахов',value:n,max:Slide.stock,detail:n+' / '+Slide.stock},
@@ -47,7 +49,8 @@ function hint(){
   const {id,waited}=state.guests[state.target];
   const warning=waited===Slide.patience-1?'Последняя попытка':'';
   const action=!state.turn&&state.queue.length?'Коснись заказа для смены':'Веди вверх и отпусти';
-  GameUI.prompt(Slide.beers[id]+' · '+(warning||state.feedback||action))
+  const route=state.empties[state.target].length?'Правее или позови официанта':'';
+  GameUI.prompt(Slide.beers[id]+' · '+(warning||route||state.feedback||action))
 }
 function chooseOrder(i){
   if(!Slide.select(state,i))return;
@@ -55,15 +58,17 @@ function chooseOrder(i){
   meter(0);hud();hint();draw();save()
 }
 function draw(){
-  const hand=state.pending?.origin??Slide.handAt(side);
-  $('call').classList.toggle('compact',hand.x>Slide.home.x+Slide.handRange*.4);
   scene.draw(state,motion,drag?.pull||0,side)
 }
 function panel(){
   $('heading').textContent=state.end==='won'?'Все заказы поданы!':'Смена окончена';
+  const bonus=Slide.cleanBonus(state);
+  const notes=[];
+  if(bonus)notes.push('Без разбитых стаканов · +'+bonus+' монеты');
+  if(state.offended||state.unserved)notes.push('Не дождались '+state.unserved+' · Из-за ударов '+state.offended+' · Штраф '+state.fines);
   $('summary').innerHTML=GameUI.result({score:state.score,coins,
     stats:[['Заказы',state.served+' / '+Slide.goal],['В центр',state.perfect],['Разбито',state.broken],['Гости ушли',state.visits]],
-    note:state.offended||state.unserved?'Не дождались '+state.unserved+' · Из-за ударов '+state.offended+' · Штраф '+state.fines:null});
+    note:notes.join(' · ')});
   GameUI.actions($('choices'),[$('resume')],'result');dialog.showModal();$('resume').focus()
 }
 function finish(){
@@ -85,7 +90,7 @@ function animate(now){
       const penalty=(shot.waitPenalty||0)+(shot.penalty||0);
       state.feedback=shot.waitPenalty!=null?(shot.leaves?'Ушли двое':'Заказ отменён')+(penalty?' · −'+penalty:''):
         collision?(shot.leaves?'Гость ушёл'+(shot.penalty?' · −'+shot.penalty:''):'Разбит стакан · 1 из 2'):
-        broken?'Вдребезги!':hit?(shot.perfect?'В центр!':'Подано')+' +'+shot.points:
+        broken?'Вдребезги!':hit?(shot.dodge?'Точный обход!':shot.perfect?'В центр!':'Подано')+' +'+shot.points:
         shot.short?'Недолёт':'Перелёт';
       GameUI.prompt(state.feedback);
       if(broken||collision){
@@ -146,7 +151,7 @@ function settleMeter(){
   const {samples}=drag,point=samples.at(-1),now=performance.now();
   const current=Slide.stroke([...samples],point.y,now);
   if(current!==force){meter(current);draw()}
-  if(now-point.time<110)frame=requestAnimationFrame(settleMeter)
+  if(now-point.time<Slide.settled)frame=requestAnimationFrame(settleMeter)
 }
 function measure(e){
   cancelAnimationFrame(frame);
@@ -216,6 +221,6 @@ GameUI.mount({
   id:'slide',dialog,ready:()=>!!state,hero:()=>state?.hero??Club.load().hero,traits:()=>Club.perks.slide,
   freeze:()=>{paused=true;if(drag)cancel();cancelAnimationFrame(frame);return true},
   resume:()=>{paused=false;if(motion){last=null;frame=requestAnimationFrame(animate)}},
-  progress:()=>!state.end&&(!!motion||state.turn>0),restart,change:restart
+  progress:()=>!state.end&&(!!motion||state.turn>0),restart,prepareHero:scene.loadHero,change:restart
 });
 GameLoader.run(scene.ready,()=>init());

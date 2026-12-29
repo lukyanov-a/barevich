@@ -316,6 +316,7 @@ GameUI.mount({
   freeze,resume:()=>{paused=false},
   toggleSound:()=>$('sound').click(),restartLabel:'Сменить соперника',
   helpPower:Duel.powerPercent,
+  prepareHero:scene.players.load,prepareRival:scene.players.load,
   progress:()=>!state.end&&(playing()||state.goals.some(Boolean)),restart,change:i=>init(true,GameUI.rivalFor(state,i))
 });
 window.addEventListener('keydown',e=>{
@@ -331,7 +332,7 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 window.addEventListener('blur',()=>{gesture=null;held.clear();tapFrames=0;if(playing())GameUI.pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing())GameUI.pause()});
 init();
-const table=new Image();table.src='../../assets/coaster/Стол.png';
-GameLoader.run(Promise.all([scene.players.ready,table.decode()]),()=>{
+const table=new Image();table.src='../../assets/coaster/Стол.webp';
+GameLoader.run(Promise.all([scene.players.load(state.hero),scene.players.load(state.rival),GameLoader.decode(table)]),()=>{
   draw();requestAnimationFrame(tick)
 });

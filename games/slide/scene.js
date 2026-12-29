@@ -3,15 +3,20 @@
 function makeSlideScene(canvas){
   const c=canvas.getContext('2d');
   let aspect=1;
-  const files=['bar.jpg','hand.png','glasses.png','wave.png','push.png','walk.png','seated.png'];
+  const files=['bar.webp','hand.webp','glasses.webp','wave.webp','push.webp','walk.webp','seated.webp'];
   const characters=['Официант/Смена','Официант/Мимика','Гости/Глоток',
     'Вова/Гость','Группы/Динарыч-Серёжа/Гости','Группы/Виталя-Толя/Гости','Группы/Лена-Герман/Гости'];
   const urls=[...files.map(f=>'../../assets/slide/'+f),...[1,2,3].map(i=>Characters.url('Гости/Обида-'+i)),
     Characters.url('Официант/Отдых'),...characters.map(Characters.url),
     ...characters.slice(3).map(f=>Characters.url(f.replace(/Гост.*$/,'Ходьба')))];
-  const images=urls.map(src=>Object.assign(new Image(),{src}));
-  const [bar,hand,glasses,wave,push,walk,seated,impatient,annoyed,anger,rest,waiter,faces,drink,...cast]=images;
-  const ready=Promise.all([GameUI.surpriseReady,...images.map(img=>img.decode())]);
+  const fixed=urls.slice(0,-8).map(src=>Object.assign(new Image(),{src}));
+  const [bar,hand,glasses,wave,push,walk,seated,impatient,annoyed,anger,rest,waiter,faces,drink]=fixed;
+  const cast=[];
+  async function loadHero(hero){
+    // У Вовы отдельные листы. Остальные гости на парных листах.
+    await Promise.all(urls.slice(-8).map((src,i)=>hero===0&&i%4===0?null:GameLoader.image(cast,i,src)))
+  }
+  const ready=Promise.all([GameUI.surpriseReady,loadHero(Club.load().hero),...fixed.map(GameLoader.decode)]);
   const unit=t=>Math.max(0,Math.min(1,t));
   const ease=t=>unit(t)**2*(3-2*unit(t));
   const {places,mark,drinkAt,emptyAt,between,stop}=Slide;
@@ -526,5 +531,5 @@ function makeSlideScene(canvas){
     canvas.height=Math.round(canvas.clientHeight*ratio);
     aspect=Math.max(.76,Math.min(1.13,1672*canvas.height/(845*canvas.width)))
   }
-  return {ready,resize,draw,orderAt}
+  return {ready,loadHero,resize,draw,orderAt}
 }

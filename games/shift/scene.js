@@ -1,6 +1,6 @@
 'use strict';
 let game,frame;
-const board=$('board'), ctx=board.getContext('2d'), tavern=$('tavern');
+const board=$('board'), ctx=board.getContext('2d'), fixtures=$('fixtures');
 const room=document.createElement('canvas');
 room.width=1672;room.height=941;
 // Линии торцов и кранов сходятся в одной точке над кадром.
@@ -31,19 +31,19 @@ function drawCounter(g,station,i){
   g.translate(left,y);
   for(const x of [22,w-58]){
     oval(g,'#08050298',x+18,130,38,7);
-    g.drawImage(tavern,130,631,34,45,x,78,35,52);
+    g.drawImage(fixtures,144,324,34,45,x,78,35,52);
   }
   const dx=project(farRow.left,y)-left, dr=end-project(farRow.end,y);
   const shape=new Path2D(`M${dx} 0 H${w-dr} L${w+dr} ${depth} V78 Q${w+dr} 82 ${w+dr-4} 82 H${4-dx} Q${-dx} 82 ${-dx} 78 V${depth} Z`);
   g.fillStyle='#271105';g.fill(shape);
   g.clip(shape);
-  const [src,width]=[[915,333],[1104,154],[1140,109],[1159,102],[1165,130]][i];
+  const [src,row,width]=[[0,232,333],[344,232,154],[508,232,109],[628,232,102],[0,324,130]][i];
   const count=Math.ceil(w/width), span=(w+2*dx+2)/count;
   for(let n=0;n<count;n++){
     g.save();
     g.translate(-dx-1+span*(n+n%2),0);
     if(n%2)g.scale(-1,1);
-    g.drawImage(tavern,src,top,width,bottom-top,0,0,span+.5,tableHeight);
+    g.drawImage(fixtures,src,row,width,bottom-top,0,0,span+.5,tableHeight);
     g.restore();
   }
   g.lineJoin='round';
@@ -78,8 +78,8 @@ function drawBar(g){
   const slope=(edge-vanishingX)/(firstAxis-vanishingY);
   g.transform(slope,1,1,0,a,y0);
   for(let n=0;n<3;n++){
-    g.drawImage(tavern,915,248,332,58,0,n*65,378,66);
-    g.drawImage(tavern,915,248,332,58,377,n*65,378,66);
+    g.drawImage(fixtures,0,232,332,58,0,n*65,378,66);
+    g.drawImage(fixtures,0,232,332,58,377,n*65,378,66);
   }
   rect(g,'#220a0270',0,0,y1-y0,200);
   g.restore();
@@ -192,6 +192,10 @@ function drawBackBar(g){
 }
 // Вход в скошенной нише между окнами. У порога и притолоки общий наклон.
 const entrance={x:82,y:624,w:136,h:309,slope:.36};
+function doorTile(g,x,y,w,h,...dest){
+  const door=$('pubDoor'),sx=door.naturalWidth/887,sy=door.naturalHeight/1773;
+  g.drawImage(door,x*sx,y*sy,w*sx,h*sy,...dest)
+}
 function doorway(g,open){
   const {x,y,w,h,slope}=entrance;
   g.save();
@@ -205,7 +209,7 @@ function doorway(g,open){
   g.translate(w,0);
   g.transform(1,depth*39/span,0,1,0,0);
   g.imageSmoothingQuality='high';
-  g.drawImage($('pubDoor'),73,15,745,1741,-span,0,span,h);
+  doorTile(g,73,15,745,1741,-span,0,span,h);
   rect(g,gradient(g,0,h,'#0e050160','#38170024','#10050066'),-span,0,span,h);
   if(open)rect(g,'#301407',-span,0,7*depth,h);
   g.restore();
@@ -249,10 +253,10 @@ function prepareRoom(){
   glow(g,w/2,-91,129,'#ed771433');
   rect(g,'#130805',-12,-19,w+24,h+22);
   for(const u of [-11,w+3]){
-    g.drawImage($('pubDoor'),96,80,54,553,u,-10,8,h+10);
+    doorTile(g,96,80,54,553,u,-10,8,h+10);
     rect(g,'#1c09047a',u,-10,8,h+10);
   }
-  g.drawImage($('pubDoor'),89,22,702,81,-14,-17,w+28,13);
+  doorTile(g,89,22,702,81,-14,-17,w+28,13);
   rect(g,'#1c090460',-14,-17,w+28,13);
   rect(g,'#100602',-15,-4,w+30,4);
   rect(g,gradient(g,h,24,'#0e0603df','#10060400'),-11,h,w+22,24);
@@ -405,7 +409,8 @@ function prepareGuests(){
     const sprite=GameUI.surprised(name);
     if(sprite)surprisedGuests[name]=preparePose(name,sprite,'surprised');
   }
-  for(const [name,[cx,cy,outline]] of Object.entries(figures)){
+  for(const [name,x] of Object.entries({'Гостья':0,'Гостья в фиолетовом':256,'Байкер':512})){
+    const [cx,cy,outline]=figures[name];
     const sheet=document.createElement('canvas');
     sheet.width=248*2;
     sheet.height=220*2;
@@ -422,7 +427,7 @@ function prepareGuests(){
     g.shadowColor='transparent';
     g.stroke(mask);
     g.clip(mask,'evenodd');
-    g.drawImage(tavern,0,0);
+    g.drawImage(fixtures,x,0,248,220,cx-anchorX,cy-anchorY,248,220);
     const frames=[sheet,...angerSheets.map((image,i)=>preparePose(name,image,i))];
     guestArt[name]=frames;
   }

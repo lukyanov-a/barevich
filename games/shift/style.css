@@ -84,6 +84,10 @@ main:has(#veil:not([hidden])) #hint{visibility:hidden}
 #veil .game-panel .rule{font-size:15px}
 #veil #shiftActions .sound::after{content:attr(aria-label)}
 #veil .game-panel #shiftActions{margin:0}
+#veil #shiftActions:has(.fullscreen){grid-template-columns:1fr 48px}
+#veil #shiftActions :is(#resume,#toCollection){grid-column:1/-1}
+#veil #shiftActions .fullscreen{padding:0}
+#veil #shiftActions .fullscreen svg{width:22px;height:22px}
 #veil .game-panel #shiftActions button{width:100%;border-radius:10px}
 #veil #shiftActions button[hidden]{display:none}
 #veil .game-panel #waiterMode,#veil .game-panel #clockMode{width:100%}
@@ -155,10 +159,43 @@ main.playing .box .gold{min-height:13cqw}
   main.playing .box{width:92vw;gap:1.6vh}
 
 }
+#nightLanes button::before{content:attr(data-lane)}
 @media(orientation:landscape){
-  body #match #round{max-width:min(47vw,calc(var(--field-height)*.83))}
-}
-@media(orientation:landscape) and (max-height:540px){
-  body #match #round{font-size:clamp(10px,1.9vw,12px);padding-inline:4px}
-  #turnClock{width:18%}
+  body:has(main.playing){
+    --hall:min(100vw - 64px - env(safe-area-inset-left) - env(safe-area-inset-right),var(--field-height)*1672/941);
+    --panel:calc(100vw - var(--hall) - env(safe-area-inset-left))
+  }
+  main.playing{justify-self:start;margin-left:env(safe-area-inset-left);width:var(--hall)}
+  #hint{display:none}
+  #nightLanes{
+    position:absolute;left:100%;top:50%;translate:0 -50%;width:var(--panel);height:var(--field-height);
+    padding:clamp(4px,1.8dvh,18px) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
+    display:grid;place-items:center;grid-template-rows:repeat(5,minmax(0,1fr));container-type:inline-size;
+    border-left:2px solid #865025
+  }
+  #nightLanes button{width:min(84%,280px);height:clamp(44px,84%,108px);padding:0 4px;gap:6%;font-size:clamp(13px,3.8dvh,22px)}
+  #nightLanes button::before{font:400 clamp(24px,6.6dvh,52px)/1 Impact,"Arial Narrow",sans-serif}
+  #nightLanes span{display:none}
+  @container (min-width:145px){
+    #nightLanes span{display:block;width:68%;text-align:left;line-height:1.05}
+    #nightLanes small{display:block;font:700 clamp(11px,3dvh,16px)/1.05 Arial,sans-serif;letter-spacing:0;margin-top:3px}
+  }
+  @media(max-height:360px){#nightLanes small{display:none}}
+  /* Справка напротив меню. Под табло оставляем все пять стоек. */
+  #tips{position:fixed;top:calc(env(safe-area-inset-top) + var(--strip)/2 - 22px);
+    right:max(6px,2vw,env(safe-area-inset-right));width:44px;height:44px;font-size:19px;border:0;box-shadow:none;background:none;z-index:5}
+  body #match #round,#gameNav .match-status+strong.speaking{
+    translate:calc((var(--hall) - 100vw)/2 + env(safe-area-inset-left)) 0;
+    font-size:clamp(11px,3dvh,18px);padding-inline:4px;max-width:min(52vw,var(--hall) - max(258px,60dvh))
+  }
+  #gameNav .match-status+strong.speaking{left:50%;transform:translateX(-50%)}
+  #speed,#turnClock{top:3px;height:max(22px,5%);width:auto;padding:0 5px;gap:5px;font-size:clamp(11px,2.7dvh,17px);white-space:nowrap}
+  #speed{left:3px}
+  #turnClock{right:3px}
+  #cancelQueue{font-size:12px;min-height:44px;top:max(28px,6%);right:4px}
+  #visitScore,#waiterLine,#heckle{font-size:max(11px,1.45cqw)}
+  #visitScore{max-width:98%;flex-wrap:wrap}
+  #closing{top:max(26px,6%);height:18px;width:auto;min-width:24%;font-size:11px}
+  #closing b{font-size:12px}
+  #closing:not([hidden])+#visitScore{top:max(46px,12%)}
 }

@@ -1,5 +1,5 @@
 'use strict';
-// В каждой игре сначала идут выход в сборник, звук и справка.
+// Общая панель управления для паузы и итогов.
 const GameMenu=(()=>{
 function create(game,card,actions){
   const panel=document.createElement('dialog');
@@ -7,7 +7,7 @@ function create(game,card,actions){
   panel.id='matchMenu';
   panel.setAttribute('aria-labelledby','pauseHeading');
   panel.innerHTML='<div class="game-info"><small></small><h1 class="pm-heading" id="pauseHeading"></h1></div>'+
-    '<div class="pm-tools" role="group" aria-label="Меню, звук и помощь"></div>'+
+    '<div class="pm-tools" role="group" aria-label="Управление игрой"></div>'+
     '<div class="pm-choices"></div>';
   document.body.append(panel);
   const [header,tools,choices]=panel.children;
@@ -42,14 +42,15 @@ function create(game,card,actions){
     sound.title=on?'Выключить звук':'Включить звук';
     sound.setAttribute('aria-pressed',String(on))
   }
+  const full=GameUI.fullscreenButton();
+  if(full)tools.append(full);
   const help=button(tools,'help','Как играть',actions.help);
   help.setAttribute('aria-haspopup','dialog');
   // Одни и те же кнопки и обработчики в паузе и на экране итогов.
   function placeTools(before=choices){
     if(game.soundOnlyInPause){
       const paused=before===choices;
-      tools.replaceChildren(...(paused?[exit,sound,help]:[exit,help]));
-      tools.setAttribute('aria-label',paused?'Меню, звук и помощь':'Меню и помощь')
+      tools.replaceChildren(...(paused?[exit,sound,full,help]:[exit,help]).filter(Boolean))
     }
     before.before(tools);
     syncSound()
@@ -81,6 +82,7 @@ function create(game,card,actions){
     const primary=button(choices,'resume',home?'Назад':'Продолжить',resume,home?'back':'resume');
     panel.showModal();
     primary.focus({preventScroll:true});
+    GameLoader.panel(panel);
     panel.scrollTop=0
   }
   panel.oncancel=e=>{e.preventDefault();resume()};

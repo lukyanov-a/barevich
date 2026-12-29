@@ -88,10 +88,10 @@ h2{font-size:1.55em;color:var(--gold)}
   #back{font-size:28px}#help{font-size:18px}
   #controls{grid-template-columns:1fr 1.85fr 1fr;padding:7px 2vw 10px;gap:1vw}
   #buttons,#next{grid-area:auto;gap:1.2vw}
-  #buttons button,#next{min-height:40px;font-size:13px;padding:3px 6px}
+  #buttons button,#next{min-height:44px;font-size:13px;padding:3px 6px}
   #sample{display:none}
   #beer,#left{font-size:16px}
-  #hint,#feedback{font-size:11px;margin:0}
+  #hint,#feedback{font-size:12px;margin:0}
   #guest{font-size:clamp(11px,3dvh,15px);padding:.3em .7em;min-width:5em;border-radius:9px}
   #guest strong{font-size:1.45em}
 }

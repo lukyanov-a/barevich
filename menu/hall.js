@@ -1,6 +1,6 @@
 'use strict';
 const el=id=>document.getElementById(id);
-let tab=0,audio;
+let audio;
 function sound(type){
   if(!Club.load().sound||!window.AudioContext)return;
   audio??=new AudioContext();
@@ -28,8 +28,6 @@ function icon(name){
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(name==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>'
 }
 el('brand').innerHTML=icon('mug')+'Баревич';
-el('links').innerHTML=['Игры','Герои','Лавка','Hoppd','Награды'].map((name,i)=>
-  '<button data-tab="'+i+'">'+icon(['games','heroes','store','mug','cup'][i])+name+'</button>').join('');
 let selection=0;
 const selectionKey=Club.key('barevich.cover');
 try{selection=Math.max(0,Catalog.findIndex(({id})=>id===sessionStorage.getItem(selectionKey)))}catch{}
@@ -39,9 +37,11 @@ function launch(){
   location.href='games/'+id+'/index.html'
 }
 function feature(p){
-  const {id,name,cover:src,genre,pitch:goal}=Catalog[selection];
+  const {id,name,cover,thumb,genre,pitch:goal}=Catalog[selection];
   const [top,...rest]=name.split(' '),bottom=rest.join(' ');
-  return '<div class="artwork '+id+'" style="--cover:url('+new URL(src,document.baseURI).href+')"></div>'+
+  // Пока загружается новая обложка, под ней видна миниатюра из списка.
+  const layers=[cover,thumb].map(src=>'url('+new URL(src,document.baseURI).href+')').join(',');
+  return '<div class="artwork '+id+'" style="--cover:'+layers+'"></div>'+
     '<div class="pitch"><div class="genre">'+genre+(p.wins[id]?'<span>Рекорд · '+p.best[id]+'</span>':'')+'</div>'+
     '<h1>'+top+' <strong>'+bottom+'</strong></h1><p>'+goal+'</p>'+
     '<div class="start"><button class="gold" id="launch">'+icon('play')+'Играть</button>'+
@@ -50,13 +50,16 @@ function feature(p){
 function updateCharacter(p){
   const hero=p.hero,name=Club.heroes[hero];
   const profile=el('profile');
-  profile.innerHTML='<i class="cast-face" aria-hidden="true"></i><span>Герой<strong>'+name+'</strong></span>'+icon('down');
+  profile.innerHTML='<i class="cast-face" aria-hidden="true"></i>';
+  profile.title='Сменить героя · '+name;
   profile.firstChild.append(GameUI.coasterPortrait(hero));
-  profile.setAttribute('aria-label','Сменить героя · '+name);
+  profile.setAttribute('aria-label',profile.title);
 }
 function selectCover(i,p,animate=false){
-  selection=i;updateCharacter(p);
-  el('feature').innerHTML=feature(p);
+  selection=i;
+  preview.innerHTML=feature(p);
+  coverGestures();
+  GameLoader.panel(el('feature').querySelector('.artwork'));
   document.querySelectorAll('.cover').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
   GameUI.revealCover(el('list').querySelector('.covers'),animate)
 }
@@ -64,19 +67,18 @@ function stepCover(delta){
   selectCover((selection+delta+Catalog.length)%Catalog.length,Club.load(),true)
 }
 function listing(p){
-  const items=Catalog.map(({id,name,cover},i)=>
-      '<button class="cover '+id+'" data-id="'+id+'" aria-pressed="'+(selection===i)+'"><img draggable="false" alt="" src="'+cover+'">'+
+  const items=Catalog.map(({id,name,thumb},i)=>
+      '<button class="cover '+id+'" data-id="'+id+'" aria-pressed="'+(selection===i)+'"><img draggable="false" alt="" src="'+thumb+'">'+
       '<span>'+name+'</span>'+(p.wins[id]?'<i aria-label="Пройдено">'+icon('check')+'</i>':'')+'</button>').join('');
-  return GameUI.shelf('Выбор игры',items)+
-    '<div class="preview"><div id="feature" aria-live="polite">'+feature(p)+'</div>'+
-    '</div>'
+  return GameUI.shelf('Выбор игры',items)
 }
 function roster(){
   GameUI.roster({
     gameId:Catalog[selection].id,
-    refresh:()=>menu(tab,true)
+    refresh:()=>updateCharacter(Club.load())
   })
 }
+// Разделы временно не подключены к главному меню.
 function shop(p){
   const price=Club.price(p),owned=p.goods[2];
   return '<h2>Лавка Баревича</h2><p>Первая победа в игре приносит 25 монет, повторная даёт 6. За 100 сортов скидка 10%.</p>'+
@@ -102,61 +104,52 @@ function awards(p){
     hints.filter(([name])=>!p.badges[name]).map(([name,desc])=>row('☆ '+name,desc)).join('')+
     '<h2>Личные рекорды</h2>'+Catalog.map(({id,name})=>row(name,'Победы '+(p.wins[id]||0)+' / '+(p.attempts[id]||0),p.best[id]||'—')).join('')
 }
-function menu(next=tab,keep=false){
-  if(next===1)return roster();
-  tab=next;
-  el('hall').hidden=false;
-  const p=Club.load();
-  const home=tab===0;
-  el('hall').classList.toggle('home',home);
-  updateCharacter(p);
-  el('money').innerHTML=icon('coin')+p.coins;
-  el('money').setAttribute('aria-label','Монеты · '+p.coins);
+function updateAudio(p){
   el('audio').innerHTML=GameUI.icon(p.sound?'sound':'muted');
   el('audio').setAttribute('aria-pressed',String(p.sound));
   el('audio').title=p.sound?'Выключить звук':'Включить звук';
-  document.querySelectorAll('[data-tab]').forEach((b,i)=>b.setAttribute('aria-pressed',String(tab===i)));
-  document.querySelector('[data-tab="3"]').classList.toggle('unread',p.offer!==null);
-  const warning=Club.persistent?'':'<p class="warning">Хранилище закрыто. Прогресс действует до выхода.</p>';
-  const content=({0:listing,2:shop,3:hoppd,4:awards})[tab](p);
-  el('list').innerHTML=warning+(home?content:'<div class="panel">'+content+'</div>');
-  if(!keep)el('list').scrollTop=0;
-  if(home)GameUI.bindShelf(el('list').querySelector('.covers'))
 }
 el('profile').onclick=roster;
-el('audio').onclick=()=>{const p=Club.load();p.sound=!p.sound;Club.save(p);sound('click');menu(tab,true)};
-el('list').style.touchAction='pan-y';
-GameUI.swipe(el('list'),{
-  accept:e=>!!e.target.closest('#feature')&&!e.target.closest('button'),
-  swipe:x=>{if(x)stepCover(-x)}
+const fullscreen=GameUI.fullscreenButton();
+if(fullscreen)el('audio').after(fullscreen);
+el('audio').onclick=()=>{const p=Club.load();p.sound=!p.sound;Club.save(p);sound('click');updateAudio(p)};
+const preview=el('feature');
+GameUI.swipe(preview,{
+  accept:e=>!e.target.closest('button'),
+  swipe:(x,y)=>{if(x||preview.scrollHeight<=preview.clientHeight)stepCover(-x||-y)}
 });
+// На очень низком экране оставляем вертикальную прокрутку описания.
+function coverGestures(){
+  preview.style.touchAction=preview.scrollHeight>preview.clientHeight?'pan-y':'none'
+}
+new ResizeObserver(coverGestures).observe(preview);
 el('hall').addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(!b)return;
-  const q=b.dataset,p=Club.load();
-  if(q.tab||q.jump)menu(+(q.tab||q.jump));
-
   if(b.id==='launch')launch();
   if(b.id==='rules')GameUI.help(Catalog[selection],launch);
-  if(b.classList.contains('cover'))return selectCover(Catalog.findIndex(({id})=>id===q.id),p);
-  if(q.fav){p.favorite=p.favorite===+q.fav?null:+q.fav;Club.save(p);menu(3,true)}
-  if(q.buy&&Club.buy(p)){Club.save(p);sound('good');menu(2,true)}
-  if(b.id==='stamp'&&p.offer!==null){Club.stamp(p,p.offer);Club.save(p);sound('good');menu(3)}
+  if(b.classList.contains('cover'))selectCover(Catalog.findIndex(({id})=>id===b.dataset.id),Club.load())
 });
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
-  if(e.key==='Escape'&&tab){menu(0);el('launch').focus()}
-  else if(!tab){
-    const step={ArrowUp:-1,ArrowDown:1,ArrowLeft:-1,ArrowRight:1}[e.key];
-    if(step){
-      e.preventDefault();stepCover(step);
-      el('launch').focus({preventScroll:true})
-    }else if(e.key==='Enter'&&document.activeElement===document.body)launch()
-  }
+  const step={ArrowUp:-1,ArrowDown:1,ArrowLeft:-1,ArrowRight:1}[e.key];
+  if(step){
+    e.preventDefault();stepCover(step);
+    el('launch').focus({preventScroll:true})
+  }else if(e.key==='Enter'&&document.activeElement===document.body)launch()
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 const player=Club.load();
 if(player.offer===null)Club.visit(player);
 for(let i=0;i<5;i++)if(Album.has('beer'+i)&&!(i in player.book))Club.stamp(player,i);
 Club.save(player);
-menu();
+document.querySelector('#hall .warning').hidden=Club.persistent;
+updateCharacter(player);
+updateAudio(player);
+el('list').insertAdjacentHTML('afterbegin',listing(player));
+el('feature').innerHTML=feature(player);
+GameUI.bindShelf(el('list').querySelector('.covers'));
+GameLoader.run(Promise.all([
+  ...Array.from(el('list').querySelectorAll('img'),GameLoader.decode),
+  GameLoader.panel(el('feature').querySelector('.artwork'))
+]));

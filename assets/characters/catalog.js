@@ -114,7 +114,7 @@ const Characters=(()=>{
   };
   function url(key){
     if(!Object.hasOwn(sizes,key))throw Error('Неизвестный спрайт '+key);
-    return new URL(key+'.png',root).href
+    return new URL(key+'.webp',root).href
   }
   return {sizes,url}
 })();

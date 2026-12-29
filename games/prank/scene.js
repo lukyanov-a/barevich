@@ -2,10 +2,10 @@
 // Сцена глазами гостя. Центры предметов совпадают с кнопками в обоих вариантах раскладки.
 function counter(canvas,portrait,motion){
   const g=canvas.getContext('2d');
-  const images=['Стойка.jpg','Предметы.png','Рука.png','Хват.png','Бросок.png','Пакости.png','Краны.png'].map(file=>{
-    const im=new Image();im.src=['Рука.png','Хват.png','Бросок.png'].includes(file)?Characters.url('Руки/Пакости/'+file.slice(0,-4)):'../../assets/prank/'+file;return im
+  const images=['Стойка','Предметы','Рука','Хват','Бросок','Пакости','Краны'].map(file=>{
+    const im=new Image();im.src=['Рука','Хват','Бросок'].includes(file)?Characters.url('Руки/Пакости/'+file):'../../assets/prank/'+file+'.webp';return im
   });
-  const ready=Promise.all(images.map(im=>im.decode()));
+  const ready=Promise.all(images.map(GameLoader.decode));
   const [wood,props,hands,grip,toss,extras,wall]=images;
   // Нижние контуры тряпки, кисти и рукава на портретах 460 × 460.
   // Они идут от локтя к пальцам в порядке персонажей из меню.

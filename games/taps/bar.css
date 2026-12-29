@@ -43,3 +43,40 @@ kbd{display:inline-block;background:#ffdd91;color:#160905;min-width:35px;font:bo
 .line span{text-align:right}
 dialog h2{line-height:1.05}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(orientation:landscape){
+  body{
+    --edge:max(env(safe-area-inset-left),env(safe-area-inset-right));
+    --side:max(52px + var(--edge),(100vw - var(--field-height)*1600/855)/2);
+    --room:calc(100vw - 2*var(--side))
+  }
+  body #stage{top:var(--nav-height);left:0;width:100%;height:var(--field-height);transform:none}
+  /* Первые 85 строк холста были отведены под подсказку. Показываем только зал. */
+  #game{inset:50% var(--side) auto;translate:0 -50%;height:calc(var(--room)*855/1600);overflow:hidden;
+    box-shadow:0 0 0 2px #a3672c,0 0 0 5px #1a0905,0 0 22px #0e0404}
+  #scene{inset:auto 0 0;width:100%;height:auto}
+  #zones{inset:0;grid-template-rows:421fr 434fr}
+  #tools{top:2px;inset-inline:calc((var(--side) + var(--edge) - 44px)/2);justify-content:space-between;pointer-events:none;z-index:1}
+  #tools:has(.fullscreen){
+    left:var(--edge);width:calc(var(--side) - var(--edge));gap:0;justify-content:center;flex-wrap:wrap
+  }
+  #tools:has(.fullscreen) #help{position:fixed;right:calc((var(--side) + var(--edge) - 44px)/2);top:calc(var(--nav-height) + 2px)}
+  .round{pointer-events:auto;flex:none;width:44px;height:44px;font-size:24px;border:0;background:none;box-shadow:none}
+  .round svg{font-size:21px}
+  #status{bottom:0;font-size:clamp(12px,3.4dvh,20px);padding:1px 9px;border-width:1px}
+  #gameNav #round,#gameNav .match-status+strong.speaking{max-width:calc(100vw - 120px);pointer-events:none}
+  #pad.tapPad{
+    position:fixed;inset:var(--nav-height) var(--edge) 0;display:grid;pointer-events:none;
+    grid-template-columns:1fr var(--room) 1fr;grid-template-rows:1fr 1fr;
+    padding-block:clamp(32px,10dvh,56px) env(safe-area-inset-bottom);place-items:center
+  }
+  body:has(#tools .fullscreen) #pad.tapPad{padding-top:90px}
+  #pad.tapPad button{pointer-events:auto;font-size:0;width:clamp(44px,78%,104px);height:clamp(44px,17dvh,104px);padding:0}
+  #pad.tapPad button:nth-child(even){grid-column:3}
+  #pad.tapPad button::before{
+    content:"";width:min(60%,8dvh);aspect-ratio:1;background:currentColor;rotate:-45deg;
+    clip-path:polygon(0 41%,64% 41%,38% 15%,50% 3%,97% 50%,50% 97%,38% 85%,64% 59%,0 59%)
+  }
+  #pad.tapPad button:first-child::before{rotate:-135deg}
+  #pad.tapPad button:nth-child(3)::before{rotate:135deg}
+  #pad.tapPad button:last-child::before{rotate:45deg}
+}

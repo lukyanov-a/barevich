@@ -266,7 +266,7 @@ GameUI.mount({
     options:()=>['До трёх кранов','Четыре крана'].map((text,i)=>[i?'Режим Б':'Режим А',text+' · Рекорд '+prefs.best[i]]),
     apply:i=>{selected=prefs.level=i;save();start()}},
   freeze:()=>{pause();return mode==='pause'},resume,progress:inProgress,
-  restart:start,change:i=>{chosen=i;start()}
+  restart:start,prepareHero:Scene.load,change:i=>{chosen=i;start()}
 });
 GameLoader.run(Scene.load(),()=>{
   loaded=true;start();

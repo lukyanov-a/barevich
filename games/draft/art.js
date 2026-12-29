@@ -35,13 +35,12 @@ const BarArt=(()=>{
   const pictures={};
   const guestSheets={normalGuests:'Группы/Динарыч-Серёжа/Гости',guests0:'Группы/Лена-Герман/Гости',guests2:'Группы/Виталя-Толя/Гости'};
   async function load(){
-    await Promise.all(['lever','pulling','pulled','grip','fridges','tapProp','normalGuests','guests0','guests2'].map(async name=>{
+    await Promise.all([GameUI.surpriseReady,...['lever','pulling','pulled','grip','fridges','tapProp','normalGuests','guests0','guests2'].map(async name=>{
       const img=pictures[name]=new Image();
-      img.src=name==='tapProp'?'../../assets/pub/tapProp.png':name==='fridges'?'../../assets/draft/fridges.png':
+      img.src=name==='tapProp'?'../../assets/pub/tapProp.webp':name==='fridges'?'../../assets/draft/fridges.webp':
         Characters.url(guestSheets[name]||'Руки/Налив/'+name);
-      await img.decode();
-    }));
-    await GameUI.surpriseReady;
+      await GameLoader.decode(img);
+    })]);
   }
   function grad(x,w,...colors){
     const c=g.createLinearGradient(x,0,x+w,0);

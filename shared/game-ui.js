@@ -6,22 +6,34 @@ const GameUI=(()=>{
   const reactions=new Map();
   function sheetArt(file,frames){
     const image=new Image();
-    image.src=Characters.url(file==='Удивление'?'Группы/Удивление':'Гости/Удивление');
+    image.src=Characters.url(file);
     for(const [name,...bounds] of frames)reactions.set(name,{image,bounds});
-    return image.decode()
+    return GameLoader.decode(image)
   }
-  const surpriseReady=Promise.all([
-    sheetArt('Удивление',[
+  let heroesReady;
+  function loadReactions(){
+    return heroesReady??=Promise.allSettled([sheetArt('Группы/Удивление',[
       ['Вова',8,18,444,418,234,130],['Динарыч',449,14,887,418,664,130],
       ['Серёжа',891,20,1326,418,1106,132],['Виталя',1330,19,1771,418,1537,132],
       ['Лена',6,451,445,853,216,568],['Герман',448,457,887,853,652,573],
       ['Толя',892,452,1326,852,1095,568],['Баревич',1330,458,1773,853,1530,575]
-    ]),
-    sheetArt('Удивление-в-баре',[
+    ])])
+  }
+  function loadGuestReactions(){
+    return Promise.allSettled([sheetArt('Гости/Удивление',[
       ['Гостья',650,13,1235,575,895,170],
       ['Гостья в фиолетовом',20,610,611,1179,305,774],['Байкер',612,610,1261,1179,934,779]
-    ])
-  ]).catch(()=>{}); // При отсутствии листа остаётся обычная поза.
+    ])])
+  }
+  const avatar=i=>new URL('../assets/avatars/'+Club.heroes[i]+'.webp',root);
+  function loadInterface(){
+    const assets=[GameLoader.preload(avatar(Club.load().hero))];
+    if(GameLoader.home||document.querySelector('link[href$="/bar-controls.css"]')){
+      const wall=GameLoader.home||document.querySelector('#stage.bar-sides')?'tapBar':'wall';
+      assets.push(GameLoader.preload(new URL('../assets/pub/'+wall+'.webp',root)))
+    }
+    return Promise.all(assets)
+  }
   function surprised(name){
     const frame=reactions.get(name);
     if(!frame?.image.naturalWidth)return null;
@@ -37,8 +49,10 @@ const GameUI=(()=>{
   let reactionTimer;
   const face=document.createElement('i');
   face.className='surprise-face';face.setAttribute('aria-hidden','true');
-  function surprise(i=game.hero(),parent=bar.querySelector('#hero .face')){
+  async function surprise(i=game.hero(),parent=bar.querySelector('#hero .face')){
     const name=(names||Club.heroes)[i];
+    if(!reactions.get(name)?.image.naturalWidth)await loadReactions();
+    if(!parent?.isConnected||parent.querySelector('.portrait')?.dataset.name!==name)return;
     const frame=reactions.get(name);
     if(!frame?.image.naturalWidth)return;
     const {image,bounds:[,top,,bottom,cx,cy]}=frame;
@@ -65,6 +79,8 @@ const GameUI=(()=>{
     restart:'M3 4v6h6 M3 10a9 9 0 1 1 1 7',
     menu:'M3 5h18 M3 12h18 M3 19h18',
     sound:'M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8 M19 4q8 8 0 16',
+    fullscreen:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
+    windowed:'M4 9h5V4 M15 4v5h5 M9 20v-5H4 M15 20v-5h5',
     muted:'M3 9h4l5-5v16l-5-5H3z M16 9l6 6m0-6-6 6',
     help:'M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0 M9 9a3 3 0 1 1 4 3q-1 .5-1 2 M12 17v.2',
     back:'M20 12H4 M11 5l-7 7 7 7',
@@ -72,6 +88,39 @@ const GameUI=(()=>{
     check:'M4 13l5 5L20 6'
   };
   const icon=id=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(id==='resume'?'currentColor':'none')+'" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[id]+'"/></svg>';
+  const isFullscreen=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  const page=document.documentElement;
+  const enterFullscreen=page.requestFullscreen||page.webkitRequestFullscreen;
+  const exitFullscreen=document.exitFullscreen||document.webkitExitFullscreen;
+  let switching=false;
+  async function toggleFullscreen(button){
+    if(switching)return;
+    switching=true;
+    try{
+      if(isFullscreen())await exitFullscreen.call(document);
+      else await enterFullscreen.call(page,{navigationUI:'hide'})
+    }catch{
+      if(button)button.title='Браузер не разрешил сменить режим экрана'
+    }finally{switching=false}
+  }
+  function fullscreenButton(){
+    if(!enterFullscreen||!exitFullscreen||!(document.fullscreenEnabled??document.webkitFullscreenEnabled))return null;
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='fullscreen';
+    button.setAttribute('aria-label','Полноэкранный режим');
+    function sync(){
+      const active=isFullscreen();
+      button.innerHTML=icon(active?'windowed':'fullscreen');
+      button.title=active?'Выйти из полноэкранного режима':'На весь экран';
+      button.setAttribute('aria-pressed',String(active))
+    }
+    document.addEventListener('fullscreenchange',sync);
+    document.addEventListener('webkitfullscreenchange',sync);
+    sync();
+    button.onclick=()=>toggleFullscreen(button);
+    return button
+  }
   const bar=document.createElement('div'),sheet=document.createElement('dialog');
   bar.id='gameNav';
   bar.setAttribute('role','navigation');
@@ -86,6 +135,11 @@ const GameUI=(()=>{
   let game,names,backAction,lineupKey;
   function mount(options){
     game=options;
+    const sound=document.querySelector('#tools #sound');
+    if(sound){
+      const full=fullscreenButton();
+      if(full){full.classList.add('round');sound.after(full)}
+    }
     names=Club.heroes;
     if(game.host)game.host.prepend(bar);
     else{
@@ -107,11 +161,11 @@ const GameUI=(()=>{
   const duelImage=i=>'url("'+Characters.url(Club.heroes[i]+'/Дуэль')+'")';
   function coasterPortrait(i){
     const body=document.createElement('i');
-    const center=[284,230,248,245,230,249,259,245][i],cheer=[209,279,202,207,213,218,220,210][i];
+    const cheer=[209,279,202,207,213,218,220,210][i];
     body.className='portrait';
     body.dataset.name=Club.heroes[i];
     body.style.setProperty('--duel',duelImage(i));
-    body.style.setProperty('--rest-x',100*(center-80)/(1536-160)+'%');
+    body.style.setProperty('--avatar','url("'+avatar(i)+'")');
     body.style.setProperty('--cheer-x',100*(512+cheer-112)/(1536-224)+'%');
     return body
   }
@@ -211,6 +265,7 @@ const GameUI=(()=>{
     const panel=group.closest('.game-panel');
     if(panel===game?.dialog){
       panel.classList.toggle('has-result',kind==='result');
+      if(kind==='result')GameLoader.panel(panel,'.portrait');
       menu.placeTools(kind==='result'?group:undefined)
     }
     panel.scrollTop=0;
@@ -282,16 +337,30 @@ const GameUI=(()=>{
     slider.previousElementSibling.disabled=slider.scrollTop<=1;
     slider.nextElementSibling.disabled=slider.scrollHeight-slider.clientHeight-slider.scrollTop<=1
   }
+  // На телефоне браузер сам ведёт список за пальцем и сохраняет инерцию.
+  function dragScroll(list){
+    let top,touch;
+    swipe(list,{
+      touchAction:'pan-y',threshold:5,
+      accept:e=>{
+        touch=e.pointerType==='touch';
+        top=list.scrollTop;
+        return true
+      },
+      move:(_,dy)=>{if(!touch)list.scrollTop=top-dy},
+      // При нативной прокрутке приходит pointercancel. Если браузер не забрал жест, завершаем его сами.
+      swipe:(_,y,dx,dy)=>{if(touch&&y&&list.scrollTop===top)list.scrollTop=top-dy}
+    })
+  }
   function bindShelf(slider){
-    function scroll(direction,distance=0){
+    function scroll(direction){
       const step=slider.children[1].offsetTop-slider.children[0].offsetTop;
-      const rows=Math.max(1,Math.round(Math.abs(distance)/step));
-      slider.scrollBy({top:direction*rows*step,behavior:reduced.matches?'instant':'smooth'})
+      slider.scrollBy({top:direction*step,behavior:reduced.matches?'instant':'smooth'})
     }
     slider.onscroll=()=>updateArrows(slider);
     slider.previousElementSibling.onclick=()=>scroll(-1);
     slider.nextElementSibling.onclick=()=>scroll(1);
-    swipe(slider,{swipe:(x,y,dx,dy)=>{if(y)scroll(-y,dy)}});
+    dragScroll(slider);
     revealCover(slider)
   }
   function revealCover(slider,animate=false){
@@ -310,6 +379,11 @@ const GameUI=(()=>{
   };
   sheet.oncancel=e=>{e.preventDefault();backAction()};
   window.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&isFullscreen()){
+      e.preventDefault();e.stopImmediatePropagation();
+      if(!e.repeat)toggleFullscreen();
+      return
+    }
     if(sheet.open){
       e.stopImmediatePropagation();
       if(e.key==='Escape'){e.preventDefault();if(!e.repeat)backAction()}
@@ -338,7 +412,7 @@ const GameUI=(()=>{
     const items=options().map(([name,note],i)=>{
       const option=button(name,()=>{
         if(i===active)return cancel();
-        const start=()=>{if(sheet.open)sheet.close();menu.close();apply(i)};
+        const start=()=>{if(sheet.open)sheet.close();menu.close();GameLoader.change(game.settings.prepare,i,apply)};
         if(game.progress())confirmAction(name+'?','Текущая партия завершится.','Начать заново',start,()=>settings(i));
         else start()
       });
@@ -384,10 +458,10 @@ const GameUI=(()=>{
     const submit=button('',()=>current===active?cancel():select(current),'pickHero');
     details.append(submit);
     const games=[Catalog.find(g=>g.id===gameId),...Catalog.filter(g=>g.id!==gameId)];
-    for(const {cover,name} of games){
+    for(const {thumb,name} of games){
       const line=document.createElement('div');
       line.innerHTML='<img alt="" draggable="false"><div><b></b><span></span></div>';
-      line.firstChild.src=new URL('../'+cover,root).href;
+      line.firstChild.src=new URL('../'+thumb,root).href;
       line.querySelector('b').textContent=name;
       perks.append(line)
     }
@@ -400,6 +474,7 @@ const GameUI=(()=>{
       current=i;
       for(const card of slider.children)card.setAttribute('aria-pressed',String(+card.dataset.hero===i));
       portrait(scene.firstChild,i);
+      GameLoader.panel(scene.firstChild);
       scene.lastChild.textContent=Club.heroes[i];
       games.forEach(({id},index)=>{
         perks.children[index].querySelector('span').textContent=(id===gameId?traits:Club.perks[id])[i]
@@ -426,7 +501,9 @@ const GameUI=(()=>{
     };
     if(!sheet.open)sheet.showModal();
     bindShelf(slider);
-    highlight(selected,true)
+    dragScroll(perks);
+    highlight(selected,true);
+    GameLoader.panel(sheet,'.cast-person,.cast-photo,.cast-scene,.cast-perks img')
   }
   // Шаг по вертикали равен числу карточек в первом ряду.
   let rivalGrid;
@@ -438,12 +515,18 @@ const GameUI=(()=>{
     e.preventDefault();
     cards[index<0?0:(index+step+cards.length)%cards.length].focus()
   }
+  function prepareRival(i){
+    return Promise.all([GameLoader.preload(avatar(i)),game.prepareRival?.(i)])
+  }
+  function prepareHero(i){
+    return Promise.all([GameLoader.preload(avatar(i)),game?.prepareHero?.(i)])
+  }
   function opponents(container,hero,begin,describe){
     rivalGrid=container;
     container.replaceChildren();
     Club.heroes.forEach((name,i)=>{
       if(i===hero)return;
-      const card=button('',()=>begin(i));
+      const card=button('',()=>GameLoader.change(prepareRival,i,begin));
       card.dataset.rival=i;
       const pose=document.createElement('span'),label=document.createElement('strong');
       pose.className='pose';pose.setAttribute('aria-hidden','true');
@@ -458,7 +541,8 @@ const GameUI=(()=>{
         card.append(line)
       }
       container.append(card)
-    })
+    });
+    GameLoader.panel(container.closest('#lobby'),'.pose')
   }
   // При смене героя сохраняем соперника. Если выбран он сам, меняем их местами.
   function rivalFor(state,hero){
@@ -468,7 +552,7 @@ const GameUI=(()=>{
   function roster(options){
     if(!sheet.isConnected)document.body.append(sheet);
     lineup({...options,active:Club.load().hero,traits:Club.perks[options.gameId],cancel:()=>sheet.close(),
-      select:i=>{Club.selectHero(i);sheet.close();options.refresh()}})
+      select:i=>GameLoader.change(prepareHero,i,()=>{Club.selectHero(i);sheet.close();options.refresh()})})
   }
   function choose(){
     const active=game.hero(),traits=game.traits();
@@ -478,10 +562,12 @@ const GameUI=(()=>{
       select:i=>{
         const apply=()=>{
           if(sheet.open)sheet.close();
-          Club.selectHero(i);
           menu?.close();
-          game.change(i,names[i]);
-          sync()
+          GameLoader.change(prepareHero,i,()=>{
+            Club.selectHero(i);
+            game.change(i,names[i]);
+            sync()
+          })
         };
         if(!game.progress())return apply();
         confirmAction('Сменить героя?',names[i]+' станет героем всех игр. Текущая партия начнётся заново.','Сменить и начать',apply,()=>list(i))
@@ -489,11 +575,19 @@ const GameUI=(()=>{
     });
     list()
   }
+  // Возобновляем только партию, которую остановил сам поворот.
+  function freezeForRotation(){
+    cancelGesture();
+    if(!game||game.ready?.()===false||game.home?.()||document.querySelector('dialog[open]'))return;
+    if(!game.freeze())return;
+    if(game.dialog.classList.contains('has-result')&&game.dialog.closest('dialog')?.open)return;
+    return ()=>game.resume()
+  }
   // Один жест даёт одну команду. После свайпа браузер может прислать ещё и click.
   let cancelGesture=()=>{};
-  function swipe(node,{accept,move,end,tap,swipe}){
+  function swipe(node,{accept,move,end,tap,swipe,touchAction='none',threshold=18}){
     let start=null,dragged=false;
-    if(!node.style.touchAction)node.style.touchAction='none';
+    node.style.touchAction=touchAction;
     function cancel(){
       if(start){start=null;end?.()}
     }
@@ -508,7 +602,7 @@ const GameUI=(()=>{
     function update(e,finish){
       if(!start||start.pointerId!==e.pointerId)return;
       const x=e.clientX-start.clientX,y=e.clientY-start.clientY;
-      if(Math.max(Math.abs(x),Math.abs(y))>=18)dragged=true;
+      if(Math.max(Math.abs(x),Math.abs(y))>=threshold)dragged=true;
       if(dragged)move?.(x,y);
       if(!finish)return;
       const target=start.target;
@@ -527,5 +621,5 @@ const GameUI=(()=>{
     },true)
   }
   window.addEventListener('blur',()=>cancelGesture());
-  return {mount,icon,result,help,score:data=>board.update(data),prompt:message=>board.prompt(message),pause:()=>menu.open(),settings,sync,say,aside,pick,actions,swipe,shelf,bindShelf,revealCover,roster,opponents,rivalFor,coasterPortrait,surpriseReady,surprised,surprise}
+  return {mount,freezeForRotation,icon,fullscreenButton,result,help,score:data=>board.update(data),prompt:message=>board.prompt(message),pause:()=>menu.open(),settings,sync,say,aside,pick,actions,swipe,shelf,bindShelf,revealCover,roster,opponents,rivalFor,coasterPortrait,loadInterface,loadGuestReactions,get surpriseReady(){return loadReactions()},surprised,surprise}
 })();

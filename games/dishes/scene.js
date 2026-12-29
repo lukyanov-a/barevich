@@ -1,13 +1,14 @@
 'use strict';
 function tavern(canvas,buttons){
   const c=canvas.getContext('2d'),art={};
+  const view=roomCamera(canvas),layer=$('places'),controls=[...buttons,$('kitchen')];
   const floor=document.createElement('canvas'),bg=floor.getContext('2d');
-  const local={door:'../../assets/hall/Дверь-паба.png',idle:'../../assets/characters/Официант/Посуда.png',dishes:'../../assets/dishes/Посуда.png'};
+  const local={door:'../../assets/hall/entrance.webp',idle:'../../assets/characters/Официант/Посуда.webp',dishes:'../../assets/dishes/Посуда.webp'};
   const people={npc:'Гости/Патрули',Официант:'Официант/Движение',Гопник:'Гопник/Движение',Вонючка:'Вонючка/Движение'};
   const ready=Promise.all(['room','booths','props','Диваны','Официант','Гопник','npc','Вонючка',...Object.keys(local)].map(key=>{
     const img=art[key]=new Image();
-    img.src=people[key]?Characters.url(people[key]):local[key]||'../../assets/hall/'+key+'.png';
-    return img.decode()
+    img.src=people[key]?Characters.url(people[key]):local[key]||'../../assets/hall/'+key+'.webp';
+    return GameLoader.decode(img)
   }));
   function oval(g,x,y,w,h,fill,edge,line=1){
     g.beginPath();g.ellipse(x,y,w,h,0,0,2*Math.PI);
@@ -39,22 +40,18 @@ function tavern(canvas,buttons){
     return {x:left+dx*((portrait?b:a)+.5),y:top+dy*((portrait?a:b)+.5)}
   }
   function cell(e){
-    const box=canvas.getBoundingClientRect();
-    const x=Math.floor((e.clientX-box.left-left)/dx),y=Math.floor((e.clientY-box.top-top)/dy);
+    const hit=view.point(e);
+    const x=Math.floor((hit.x-left)/dx),y=Math.floor((hit.y-top)/dy);
     const col=portrait?y:x,row=portrait?x:y;
     return col>=0&&col<D.width&&row>=0&&row<D.grid.length?col+row*D.width:-1
   }
   function direction(x,y){return portrait?y+x*D.width:x+y*D.width}
   function resize(){
-    w=canvas.clientWidth;h=canvas.clientHeight;
-    const pixel=Math.min(3,Math.max(1.5,devicePixelRatio));
-    canvas.width=floor.width=Math.round(w*pixel);
-    canvas.height=floor.height=Math.round(h*pixel);
-    for(const g of [c,bg]){
-      g.setTransform(pixel,0,0,pixel,0,0);
-      g.imageSmoothingQuality='high'
-    }
-    portrait=h>w*1.07;
+    portrait=canvas.clientHeight>canvas.clientWidth*1.07;
+    w=floor.width=portrait?780:1500;
+    h=floor.height=portrait?1500:780;
+    view.resize(w,h);
+    bg.imageSmoothingQuality='high';
     const cols=portrait?D.grid.length:D.width,rows=portrait?D.width:D.grid.length;
     const wall=Math.min(h*(portrait?.078:.135),w*.15);
     dx=Math.min(w*.966/cols,1.85*(h-wall)/rows);
@@ -95,10 +92,11 @@ function tavern(canvas,buttons){
     bg.drawImage(art.door,door.x-unit*.46,door.y-dy*.94,unit*.85,dy*1.34);
     oval(bg,door.x,door.y+dy*.32,unit*.44,dy*.14,'#24dfb979','#7bffe1',2);
     places=D.tables.map(point);
-    [...buttons,$('kitchen')].forEach((b,i)=>{
+    const k=view.scale;
+    controls.forEach((b,i)=>{
       const {x,y}=i===D.sink?door:places[i];
-      Object.assign(b.style,{left:x+'px',top:y+'px',width:dx+'px',height:dy+'px',
-        fontSize:Math.max(11,Math.min(23,unit*.265))+'px'})
+      Object.assign(b.style,{left:x*k+'px',top:y*k+'px',width:dx*k+'px',height:dy*k+'px',
+        fontSize:Math.max(11,Math.min(23,unit*k*.265))+'px'})
     })
   }
   const frames={
@@ -212,15 +210,25 @@ function tavern(canvas,buttons){
     c.restore()
   }
   function draw(s,move){
-    c.drawImage(floor,0,0,w,h);
-    for(const p of D.fumes)cloud(p);
-    if(!move)D.nextGuests(s).forEach((q,i)=>arrow(i,s.guests[i],q));
     const size=Math.min(unit*1.34,dy*1.56);
     const at=point(s.pos);
     let {x,y}=at,flip=s.facing<0,frame=0;
+    const from=move?point(move.from):at;
     if(move){
-      const from=point(move.from),t=move.t;
-      x=from.x+(x-from.x)*t;y=from.y+(y-from.y)*t;
+      x=from.x+(x-from.x)*move.t;y=from.y+(y-from.y)*move.t
+    }
+    // Камера следует за шагом. Покачивание и толчки двигают только героя.
+    view.follow(x,y);
+    layer.style.translate=-view.x*view.scale+'px '+(-view.y*view.scale)+'px';
+    controls.forEach((b,i)=>{
+      const p=i===D.sink?point(D.kitchen):places[i];
+      b.inert=p.x<view.x||p.x>view.x+view.width||p.y<view.y||p.y>view.y+view.height
+    });
+    c.drawImage(floor,0,0,w,h);
+    for(const p of D.fumes)cloud(p);
+    if(!move)D.nextGuests(s).forEach((q,i)=>arrow(i,s.guests[i],q));
+    if(move){
+      const t=move.t;
       if(from.x!==at.x)flip=from.x>at.x;
       if(move.event.blocked){
         // От толчка официант качается в пределах своей клетки.

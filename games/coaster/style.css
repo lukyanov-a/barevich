@@ -1,9 +1,9 @@
 *{box-sizing:border-box}
 body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#160a09;overflow:hidden}
-body:before{content:'';position:fixed;inset:-45px;background:url(../../assets/coaster/Стол.png) center/cover;filter:blur(20px) brightness(.35)}
+body:before{content:'';position:fixed;inset:-45px;background:url(../../assets/coaster/Стол.webp) center/cover;filter:blur(20px) brightness(.35)}
 main{
   position:relative;display:grid;place-items:center;width:100vw;height:var(--field-height);
-  background:url(../../assets/coaster/Стол.png) center/contain no-repeat;cursor:crosshair;user-select:none;touch-action:none
+  background:url(../../assets/coaster/Стол.webp) center/contain no-repeat;cursor:crosshair;user-select:none;touch-action:none
 }
 canvas{display:block;width:min(100vw,calc(var(--field-height)*1672/941));height:auto}
 /* Отсчёт над столом оставляет поле свободным для жестов. */

@@ -188,7 +188,7 @@ GameUI.mount({
   pauseAction:()=>s.round&&{id:'deliver',label:'Сдать груз',icon:'trophy',run:cash},
   freeze:()=>{pause();return s.mode==='pause'},resume:()=>{dialog.close();play()},
   progress:()=>s.mode==='pause',
-  restart,change:restart
+  restart,prepareHero:Track.loadHero,change:restart
 });
 window.addEventListener('resize',()=>{if(s){Track.resize();Track.draw(s,reduced.matches)}});
 GameLoader.run(Track.load(),()=>{prepare();play()});

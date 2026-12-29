@@ -1,0 +1,30 @@
+@media(orientation:landscape){
+  .bar-sides::before,.bar-sides::after{
+    content:"";position:absolute;top:50%;translate:0 -50%;width:var(--side);height:var(--field-height);pointer-events:none
+  }
+  .bar-sides::before{left:var(--offset,0)}
+  .bar-sides::after{right:var(--offset,0)}
+  #stage.bar-sides{
+    --brick:url(../assets/pub/tapBar.webp) center 63% / max(265%,var(--field-height)*4.7) auto
+  }
+  /* Кладка под неоновой вывеской, между полками с бутылками. */
+  #nightLanes,#service,.bar-sides::before,.bar-sides::after{
+    background:radial-gradient(ellipse at 50% 30%,#fd891126,transparent 80%),
+      var(--brick,url(../assets/pub/wall.webp) center 63% / max(106.51%,var(--field-height)*1.889) auto) no-repeat;
+    box-shadow:inset 0 0 20px #0e0404
+  }
+  #nightLanes button,.tapPad button{
+    display:flex;align-items:center;justify-content:center;gap:.45em;
+    color:#ffdf91;background:linear-gradient(#70341b,#451d0e 48%,#381509 49%,#51220f);
+    border:2px solid #d09140;border-radius:12px;
+    box-shadow:inset 0 2px #ffc76f45,inset 0 -3px #1a0806,0 0 0 2px #210c05,0 4px 5px #0d0304;
+    text-shadow:0 2px #160804;touch-action:manipulation;cursor:pointer;
+    transition:scale .1s,filter .1s
+  }
+  #nightLanes button[aria-pressed=true],.tapPad button[aria-pressed=true]{
+    background:linear-gradient(#ffe69a,#ffbb3c 48%,#f49b24 49%,#ffb535);
+    border-color:#ffeba6;color:#341507;text-shadow:0 1px #ffecad
+  }
+  #nightLanes button.urgent{border-color:#ff7045;box-shadow:inset 0 0 9px #ed412e,0 0 8px #fe653f}
+  #nightLanes button:active,.tapPad button:active{scale:.95;filter:brightness(1.25)}
+}

@@ -167,11 +167,11 @@ body dialog.game-panel[open]:not(#matchMenu):has(>.game-info),body #veil .box.ga
   flex:1;display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr);
   grid-auto-rows:calc((100% + var(--gap)) / var(--shown) - var(--gap));
   padding:4px clamp(12px,1.5vw,32px);overflow-y:auto;scrollbar-width:none;
-  scroll-snap-type:y mandatory;scroll-padding:4px;overscroll-behavior:contain
+  scroll-padding:4px;overscroll-behavior:contain;user-select:none;-webkit-user-select:none
 }
 :is(#hall,#gameSheet) .covers>button{
   display:block;position:relative;isolation:isolate;background:#110d0b;border:1px solid #ffe4ad4a;
-  overflow:hidden;padding:0;border-radius:12px;text-align:left;scroll-snap-align:start;outline-offset:-5px
+  overflow:hidden;padding:0;border-radius:12px;text-align:left;outline-offset:-5px;touch-action:pan-y
 }
 .cast-name,.cover span{
   position:absolute;bottom:8%;left:6%;right:4%;color:var(--paper);text-shadow:0 2px 5px #000;
@@ -191,13 +191,7 @@ body dialog.game-panel[open]:not(#matchMenu):has(>.game-info),body #veil .box.ga
 .cast-face{display:block;overflow:hidden;flex:none}
 .portrait{
   display:block;width:100%;height:100%;
-  background-image:var(--duel);background-size:960% auto;background-position:var(--rest-x) 0
-}
-/* Лицо Германа на обложке. Квадрат 416 × 416 от точки (742, 80). */
-.portrait[data-name="Герман"]{
-  background-image:url('../assets/covers/coaster.jpg');
-  background-size:calc(100% * 1672 / 416) auto;
-  background-position:calc(100% * 742 / (1672 - 416)) calc(100% * 80 / (941 - 416))
+  background-image:var(--avatar);background-size:cover
 }
 
 /* На стойке видны руки героя. Под ними остаётся место для имени. */
@@ -210,24 +204,34 @@ body #gameSheet[open]:has(>.lineup){
   user-select:none;-webkit-user-select:none;touch-action:pan-y;isolation:isolate
 }
 #gameSheet .lineup,#gameSheet .shelf,#gameSheet .cast-details{display:flex;flex-direction:column;min-height:0}
-#gameSheet .lineup{background:#120b0b;padding-left:env(safe-area-inset-left)}
+#gameSheet .lineup{
+  --row:clamp(44px,6dvh,60px);background:#120b0b;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left)
+}
 #gameSheet #castBack{
-  flex:none;min-height:clamp(48px,9dvh,94px);padding-top:max(8px,env(safe-area-inset-top));
+  flex:none;height:var(--row);padding:0 6px;
   border:0;border-bottom:1px solid #ffc57435;border-radius:0;background:#100a0a;
   color:var(--paper);font-size:clamp(15px,1.3vw,22px);outline-offset:-4px
 }
-#gameSheet .shelf{flex:1}
-#gameSheet .shelf [data-step] svg{width:30px;height:30px}
+#gameSheet .shelf{
+  flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) var(--row);padding-bottom:0
+}
+#gameSheet .covers{grid-area:1/1/2/-1;min-height:0}
+#gameSheet .shelf [data-step]{
+  min-height:0;border-top:1px solid #ffc57435;border-radius:0;background:#100a0a
+}
+#gameSheet .shelf [data-step]:disabled{visibility:visible;opacity:1}
+#gameSheet .shelf [data-step]:disabled svg{opacity:.35}
+#gameSheet .shelf [data-step] svg{width:26px;height:26px}
 #gameSheet .covers .cast-person{
-  background:linear-gradient(90deg,#120807ad,#33110240),url('../assets/pub/tapBar.png') left center/180% auto;
-  touch-action:none
+  background:linear-gradient(90deg,#120807ad,#33110240),url('../assets/pub/tapBar.webp') left center/180% auto
 }
 #gameSheet .cast-person::after{
   content:"";position:absolute;inset:0;z-index:-1;
   background:linear-gradient(25deg,#0b0404 4%,#120706b8 30%,transparent 62%)
 }
 .cast-photo,.cast-art{position:absolute;background-size:400% 200%;background-repeat:no-repeat;aspect-ratio:1}
-.cast-photo,.cast-art[data-name="Герман"]{background-image:url('../assets/characters/Группы/За-стойкой/За-стойкой.png')}
+.cast-photo,.cast-art[data-name="Герман"]{background-image:url('../assets/characters/Группы/За-стойкой/За-стойкой.webp')}
 .cast-photo{
   top:0;right:-3%;height:164%;max-height:23vw;z-index:-1;transition:transform .2s ease-out
 }
@@ -239,15 +243,15 @@ body #gameSheet[open]:has(>.lineup){
 }
 .cast-scene::before{
   top:0;filter:blur(2px);background:linear-gradient(90deg,#0d060539,#1c09052e 30%,#0e0709 62%),
-    linear-gradient(#0e070933,transparent 45%,#120709ad 78%),url('../assets/pub/room.png') left top/cover
+    linear-gradient(#0e070933,transparent 45%,#120709ad 78%),url('../assets/pub/room.webp') left top/cover
 }
 .cast-scene::after{
   height:31%;background:linear-gradient(90deg,transparent 30%,#0e0709 68%),
-    linear-gradient(transparent,#0b0506eb 95%),url('../assets/prank/Стойка.jpg') center/cover
+    linear-gradient(transparent,#0b0506eb 95%),url('../assets/prank/Стойка.webp') center/cover
 }
 .cast-art{
   left:50%;bottom:18%;transform:translateX(-50%);width:min(97%,78dvh);
-  background-image:url('../assets/characters/Группы/За-стойкой/Поймал.png');
+  background-image:url('../assets/characters/Группы/За-стойкой/Поймал.webp');
   filter:drop-shadow(0 -2px 6px #ffae3855) drop-shadow(0 6px 6px #100604c2)
 }
 #gameSheet .cast-scene #sheetTitle{
@@ -265,7 +269,7 @@ body #gameSheet[open]:has(>.lineup){
 }
 .cast-heading::before{content:"";width:1em;height:3px;background:currentColor}
 .cast-perks{
-  flex:1;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
   padding-bottom:1.6em;mask-image:linear-gradient(#000 calc(100% - 1.5em),transparent);
   font:500 clamp(13px,1.12vw,21px)/1.3 Arial,sans-serif;scrollbar-color:#ad6533 #140b0a
 }
@@ -319,7 +323,7 @@ body #gameSheet[open]:has(>.lineup){
 
 /* Итоги партии. Верхняя строка показывает счёт и награду или рекорд. */
 body .game-panel.has-result,body #veil .game-panel.has-result{
-  background:linear-gradient(#2c120890,#23100bf7 118px,#170c0a 360px),url(../assets/coaster/Стол.png) center top/auto 375px no-repeat,#21100e;
+  background:linear-gradient(#2c120890,#23100bf7 118px,#170c0a 360px),url(../assets/coaster/Стол.webp) center top/auto 375px no-repeat,#21100e;
   border-color:#eda84b;box-shadow:inset 0 0 0 4px #1e0e0b,inset 0 0 0 5px #a664338c,0 16px 70px #080201da
 }
 .game-panel.has-result .game-info :is(h1,h2){

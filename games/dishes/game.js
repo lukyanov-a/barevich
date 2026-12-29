@@ -7,7 +7,7 @@ const buttons=Array.from({length:D.sink},(_,i)=>{
   b.className='table';b.id='table'+(i+1);b.disabled=true;
   b.append(document.createElement('span'));
   b.onclick=()=>input(D.tables[i]);
-  $('room').append(b);
+  $('places').append(b);
   return b
 });
 const scene=tavern($('scene'),buttons);
@@ -35,7 +35,8 @@ function hud(){
   GameUI.score({
     player:Scoreboard.lives(s.hp,D.lives),score:s.score,
     target:{name:'Сдано',detail:s.served+' / '+D.goal,icon:'dishes',label:'Столы',value:s.served,max:D.goal,segments:8},
-    note:'Зал '+(s.served<8?1:2)+' / 2 · Шаги '+s.steps+' · За путь '+bonus
+    note:'Зал '+(s.served<8?1:2)+' / 2 · Шаги '+s.steps+' · За путь '+bonus+
+      (n?' · Кухня '+roomBearing(s.pos,D.kitchen):'')
   });
   $('load').textContent=n+' / 4';
   const slots=s.tray.flatMap(scene.dishes);

@@ -4,7 +4,11 @@ const Slide=(()=>{
   const club=typeof module==='undefined'?Club:require('../../shared/club.js');
   const names=[...club.heroes,'Гостья','Гостья в фиолетовом','Байкер'];
   const beers=['Портер','Имперский стаут','Американский IPA','Пилснер','Пшеничное','Кёльш','Медовое','Малиновый саур','Фландрский красный','Раухбир'];
-  const seats=[21,41,61,81], edge=92, goal=8, stock=6;
+  // Поправка к усилию для каждого стакана в порядке списка сортов.
+  const resistance=[6,8,-2,-7,-4,-6,5,-8.5,1,8.5];
+  const seats=[22,41,60,79], edge=90, goal=8, stock=6;
+  const cleanBonus=s=>s.end==='won'&&s.broken===0?3:0;
+  const grace=40,settled=150;
   const fine=150,waitFine=100,patience=3;
   const calmAfter=2,restAfter=3;
   const angerAfterBreak=s=>Math.min(3,s.waiterAnger+1);
@@ -16,7 +20,7 @@ const Slide=(()=>{
   function mark(i,count=0){
     const [,y,h,x]=places[i];
     // По мере накопления посуды гость перехватывает подачу чуть правее.
-    const shift=count>=3 ? .41 : count ? .26 : 0;
+    const shift=count>=3 ? .41 : count*.13;
     return {x:x+h*shift,y:y-12,h:h*.52}
   }
   function drinkAt(i){
@@ -25,10 +29,12 @@ const Slide=(()=>{
   }
   // Между заказами минимум два глотка. За 13 подач на одном месте
   // успевают допить до четырёх стаканов. Все донышки в левой половине.
-  const slots=[[.64,-.045],[.58,.125],[.81,.06],[.24,.13]];
+  // Третье число задаёт сдвиг у дальнего, самого узкого места.
+  const slots=[[.24,.13],[.70,-.035,.75],[.81,.085,.765],[.50,.125]];
   function emptyAt(i,slot){
-    const [x,y,h]=places[i], [dx,dy]=slots[slot];
-    return {x:x+h*Math.min(dx,i===3 ? .765 : 1),y:y+h*dy,h:h*.30}
+    const [x,y,h]=places[i], [dx,dy,far=dx]=slots[slot];
+    const offset=i===3?far:dx;
+    return {x:x+h*offset,y:y+h*dy,h:h*.30}
   }
   function cleanRow(){return seats.map(()=>[])}
   function wakeWaiter(s){
@@ -95,25 +101,37 @@ const Slide=(()=>{
   // с интерполяцией границы, чтобы частота событий не меняла результат.
   function stroke(samples,y,time){
     if(!samples.length||y>samples[0].y)samples.length=0;
-    samples.push({y,time});
+    // На отпускании координата часто повторяется. Сохраняем скорость
+    // последнего движения, затем плавно оставляем только вклад длины.
+    const last=samples.at(-1);
+    if(!last||Math.abs(last.y-y)>.000001)samples.push({y,time});
+    else y=last.y;
+    const moved=samples.at(-1).time;
+    const t=Math.max(0,Math.min(1,(time-moved-grace)/(settled-grace)));
+    const retained=1-t*t*(3-2*t);
     const travel=samples[0].y-y;
     if(travel<.035)return 0;
-    const cut=time-110;
+    const cut=moved-110;
     let i=samples.length-1;
     while(i>0&&samples[i].time>cut)i--;
     const a=samples[i],b=samples[i+1];
     if(i>1)samples.splice(1,i-1);
     const from=a.time<cut?a.y+(b.y-a.y)*(cut-a.time)/(b.time-a.time):a.y;
-    const velocity=Math.max(0,from-y)*1000/Math.max(55,Math.min(110,time-a.time));
-    return Math.min(100,travel*125+velocity*18)
+    const velocity=Math.max(0,from-y)*1000/Math.max(55,Math.min(110,moved-a.time));
+    return Math.min(100,travel*125+velocity*18*retained)
   }
+  // Все места и край сдвигаются вместе для стакана в руке.
+  function effort(s){
+    return resistance[s.guests[s.target].id]+(100-club.slideStats[s.hero].power)*.25
+  }
+  const edgeForce=s=>edge+effort(s);
   // Сила меняет дальность, точность — допуск у первых мест,
   // контроль — у дальних. Результат броска не зависит от случайности.
   function band(s,i=s.target){
-    const {power,accuracy,control}=club.slideStats[s.hero];
+    const {accuracy,control}=club.slideStats[s.hero];
     const t=i/3;
     const radius=6.9+((1-t)*accuracy+t*control-100)*.085+(s.served<2?1.5:0);
-    return {center:seats[i]*100/power,radius}
+    return {center:seats[i]+effort(s),radius}
   }
   const distances=[0,...seats,edge];
   function stop({distance,seat},rows){
@@ -139,12 +157,14 @@ const Slide=(()=>{
   function aim(s,force,side=0){
     side=Math.max(-1,Math.min(1,side));
     const origin=handAt(side);
-    const distance=force*club.slideStats[s.hero].power/100;
+    const shift=effort(s);
+    const distance=force<seats[0]+shift?force*seats[0]/(seats[0]+shift):force-shift;
     const seat=seats.findIndex((_,i)=>{
       const {center,radius}=band(s,i);
       return Math.abs(force-center)<=radius
     });
-    const point=stop({distance,seat},s.empties);
+    // Пустая посуда сдвигает бирдекель, но не направляет бросок за игрока.
+    const point=stop({distance,seat});
     // У правого края гость ограничен длиной руки.
     const drift=side*(point.h/home.h)*handRange;
     const reach=seat>=0?places[seat][0]+places[seat][2]*1.3:Infinity;
@@ -166,9 +186,12 @@ const Slide=(()=>{
     const kind=distance>=edge?'break':seat===s.target?'hit':seat<0?'miss':
       s.guests[seat].sips?'busy':'wrong';
     const short=distance<seats[s.target];
-    const perfect=kind==='hit'&&Math.abs(distance-seats[seat])<=2.5&&Math.abs(side)<=.25;
-    const points=kind==='hit'?100-s.guests[seat].waited*25+Math.min(s.streak,5)*10+(perfect?40:0):0;
-    return {force,distance,seat,kind,short,perfect,points,origin,landing}
+    const clutter=s.empties[s.target].length;
+    const pad=mark(s.target,clutter);
+    const perfect=kind==='hit'&&Math.abs(force-band(s).center)<=2.5&&Math.abs(landing.x-pad.x)<=pad.h*.16;
+    const dodge=perfect&&clutter>0;
+    const points=kind==='hit'?100-s.guests[seat].waited*25+Math.min(s.streak,5)*10+(perfect?40:0)+(dodge?30:0):0;
+    return {force,distance,seat,kind,short,perfect,dodge,points,origin,landing}
   }
   function launch(s,force,side=0){
     if(s.pending||s.end||!Number.isFinite(force)||force<=0||!Number.isFinite(side))return;
@@ -249,7 +272,7 @@ const Slide=(()=>{
     }
     return changes
   }
-  return {names,beers,seats,edge,goal,stock,patience,angerAfterBreak,select,places,home,handAt,handRange,mark,drinkAt,emptyAt,collect,between,stop,
+  return {names,beers,seats,edge,edgeForce,settled,cleanBonus,goal,stock,patience,angerAfterBreak,select,places,home,handAt,handRange,mark,drinkAt,emptyAt,collect,between,stop,
     start,resume,stroke,band,aim,launch,settle}
 })();
 if(typeof module!=='undefined')module.exports=Slide;

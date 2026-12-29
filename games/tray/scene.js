@@ -1,5 +1,17 @@
 'use strict';
 
+// Лист, центр фигуры в её половине и масштаб относительно старых гостей.
+const traySprites={
+  cue:['guests',388,1],shirt:['guests',367,1],
+  crate:['cargo',430,.91],pack:['cargo',347,.94],
+  dance:['party',396,.96],fan:['party',355,.96],
+  pretzel:['picnic',360,.92],camera:['picnic',393,.94],
+  accordion:['summer',365,.93],flowers:['summer',399,.9],
+  ski:['winter',394,.94],board:['winter',384,.92],
+  sax:['night',365,.94],dj:['night',371,.92],
+  barrel:['staff',367,.94],shaker:['staff',387,.96]
+};
+
 function makeScene(canvas,art){
   const c=canvas.getContext('2d',{alpha:false});
   const tau=Math.PI*2;
@@ -86,17 +98,6 @@ function makeScene(canvas,art){
     ellipse(0,-12,b,12,'#fff3','#ffdda4',2);
     c.restore();
   }
-  // Лист, центр фигуры в её половине и масштаб относительно старых гостей.
-  const sprites={
-    cue:['guests',388,1],shirt:['guests',367,1],
-    crate:['cargo',430,.91],pack:['cargo',347,.94],
-    dance:['party',396,.96],fan:['party',355,.96],
-    pretzel:['picnic',360,.92],camera:['picnic',393,.94],
-    accordion:['summer',365,.93],flowers:['summer',399,.9],
-    ski:['winter',394,.94],board:['winter',384,.92],
-    sax:['night',365,.94],dj:['night',371,.92],
-    barrel:['staff',367,.94],shaker:['staff',387,.96]
-  };
   function approach(guest,gap){
     const peak=(center,width)=>Math.exp(-((gap-center)**2)/width);
     const near=peak(0,4);
@@ -127,7 +128,7 @@ function makeScene(canvas,art){
       encounters.unshift({push,gap,visibility,guest:Delivery.kind(event)});
     });
     for(const {push,gap,guest,visibility} of encounters){
-      const [sheet,anchor,size]=sprites[guest];
+      const [sheet,anchor,size]=traySprites[guest];
       const depth=1.42/(1+.153*gap),scale=depth*size;
       const offset=490*depth-approach(guest,gap)+Math.max(0,-gap)*354;
       const x=800-push*offset;

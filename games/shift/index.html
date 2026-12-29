@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#170e19">
 <title>Ночная смена · Баревич</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../shared/bar-controls.css">
 <link rel="stylesheet" href="../../shared/loading.css">
 <body>
 <script src="../../shared/loading.js"></script>
@@ -81,14 +82,14 @@
 <b id="heckle" role="status"></b>
 <div id="hint" role="status"></div>
 <div id="nightScore">
-  <i id="waiterMood" role="img"><img src="../../assets/characters/Официант/Эмоции.png" alt=""></i>
+  <i id="waiterMood" role="img"><img loading="lazy" src="../../assets/characters/Официант/Эмоции.webp" alt=""></i>
   <div><span></span><small aria-hidden="true"></small><b id="waiterLine" role="status"></b></div>
 </div>
-<img id="waiterFaces" hidden alt="" src="../../assets/characters/Официант/Мимика.png">
-<img id="pubDoor" hidden alt="" src="../../assets/hall/Дверь-паба.png">
-<img id="Вонючка" hidden alt="" src="../../assets/characters/Вонючка/Стоя.png">
-<img id="Гопник" hidden alt="" src="../../assets/characters/Гопник/Движение.png">
-<div id="nightLanes"></div>
+<img id="waiterFaces" hidden alt="" src="../../assets/characters/Официант/Мимика.webp">
+<img id="pubDoor" hidden alt="" src="../../assets/hall/entrance.webp">
+<img id="Вонючка" hidden alt="" src="../../assets/characters/Вонючка/Стоя.webp">
+<img id="Гопник" hidden alt="" src="../../assets/characters/Гопник/Движение.webp">
+<div id="nightLanes" role="group" aria-label="Краны по номеру стойки"></div>
 </section>
 <dialog id="veil" hidden aria-labelledby="heading">
 <div class="box">
@@ -113,7 +114,8 @@
 </dialog>
 </main>
 
-<img id="tavern" hidden alt="" src="../../assets/shift/tavern.png">
+<img id="fixtures" hidden alt="" src="../../assets/shift/fixtures.webp">
+<img id="tavern" hidden alt="" data-src="../../assets/shift/tavern.webp">
 <script src="art.js"></script>
 
 <script src="../../assets/characters/catalog.js"></script>
@@ -130,30 +132,30 @@
 <script src="game.js"></script>
 
 <!-- Портреты и листы поз из общей библиотеки. -->
-<img id="p0" hidden alt="" src="../../assets/characters/Баревич/Смена.png">
-<img id="p1" hidden alt="" src="../../assets/characters/Серёжа/Смена.png">
-<img id="p2" hidden alt="" src="../../assets/characters/Вова/Смена.png">
-<img id="p4" hidden alt="" src="../../assets/characters/Динарыч/Смена.png">
-<img id="waiter" hidden alt="" src="../../assets/characters/Официант/Смена.png">
-<img id="hall" hidden alt="" src="../../assets/shift/hall.png">
-<img id="spout" hidden alt="" src="../../assets/shift/spout.png">
-<img id="anger1" hidden alt="" src="../../assets/characters/Гости/Обида-1.png">
-<img id="anger2" hidden alt="" src="../../assets/characters/Гости/Обида-2.png">
-<img id="anger3" hidden alt="" src="../../assets/characters/Гости/Обида-3.png">
-<img id="bartenders" hidden alt="" src="../../assets/characters/Группы/Бармены.png">
-<img id="drinkSheet" hidden alt="" src="../../assets/characters/Гости/Глоток.png">
-<img id="vovaGuest" hidden alt="" src="../../assets/characters/Вова/Гость.png">
-<img id="duoGuest" hidden alt="" src="../../assets/characters/Группы/Динарыч-Серёжа/Гости.png">
-<img id="duoPour" hidden alt="" src="../../assets/characters/Группы/Динарыч-Серёжа/Розлив.png">
-<img id="guests0" hidden alt="" src="../../assets/characters/Группы/Лена-Герман/Гости.png">
-<img id="guests2" hidden alt="" src="../../assets/characters/Группы/Виталя-Толя/Гости.png">
-<img id="pour0" hidden alt="" src="../../assets/characters/Группы/Лена-Герман/Розлив.png">
-<img id="pour2" hidden alt="" src="../../assets/characters/Группы/Виталя-Толя/Розлив.png">
-<img id="cast4" hidden alt="" src="../../assets/characters/Группы/Четверо.png">
-<img id="walkLena" hidden alt="" src="../../assets/characters/Группы/Лена-Герман/Ходьба.png">
-<img id="walkTolya" hidden alt="" src="../../assets/characters/Группы/Виталя-Толя/Ходьба.png">
-<img id="walkDuo" hidden alt="" src="../../assets/characters/Группы/Динарыч-Серёжа/Ходьба.png">
-<img id="walkVova" hidden alt="" src="../../assets/characters/Вова/Ходьба.png">
+<img id="p0" hidden alt="" data-src="../../assets/characters/Баревич/Смена.webp">
+<img id="p1" hidden alt="" data-src="../../assets/characters/Серёжа/Смена.webp">
+<img id="p2" hidden alt="" data-src="../../assets/characters/Вова/Смена.webp">
+<img id="p4" hidden alt="" data-src="../../assets/characters/Динарыч/Смена.webp">
+<img id="waiter" hidden alt="" src="../../assets/characters/Официант/Смена.webp">
+<img id="hall" hidden alt="" src="../../assets/shift/hall.webp">
+<img id="spout" hidden alt="" src="../../assets/shift/spout.webp">
+<img id="anger1" hidden alt="" src="../../assets/characters/Гости/Обида-1.webp">
+<img id="anger2" hidden alt="" src="../../assets/characters/Гости/Обида-2.webp">
+<img id="anger3" hidden alt="" src="../../assets/characters/Гости/Обида-3.webp">
+<img id="bartenders" hidden alt="" data-src="../../assets/characters/Группы/Бармены.webp">
+<img id="drinkSheet" hidden alt="" src="../../assets/characters/Гости/Глоток.webp">
+<img id="vovaGuest" hidden alt="" src="../../assets/characters/Вова/Гость.webp">
+<img id="duoGuest" hidden alt="" src="../../assets/characters/Группы/Динарыч-Серёжа/Гости.webp">
+<img id="duoPour" hidden alt="" data-src="../../assets/characters/Группы/Динарыч-Серёжа/Розлив.webp">
+<img id="guests0" hidden alt="" src="../../assets/characters/Группы/Лена-Герман/Гости.webp">
+<img id="guests2" hidden alt="" src="../../assets/characters/Группы/Виталя-Толя/Гости.webp">
+<img id="pour0" hidden alt="" data-src="../../assets/characters/Группы/Лена-Герман/Розлив.webp">
+<img id="pour2" hidden alt="" data-src="../../assets/characters/Группы/Виталя-Толя/Розлив.webp">
+<img id="cast4" hidden alt="" data-src="../../assets/characters/Группы/Четверо.webp">
+<img id="walkLena" hidden alt="" data-src="../../assets/characters/Группы/Лена-Герман/Ходьба.webp">
+<img id="walkTolya" hidden alt="" data-src="../../assets/characters/Группы/Виталя-Толя/Ходьба.webp">
+<img id="walkDuo" hidden alt="" data-src="../../assets/characters/Группы/Динарыч-Серёжа/Ходьба.webp">
+<img id="walkVova" hidden alt="" data-src="../../assets/characters/Вова/Ходьба.webp">
 <script src="masks.js"></script>
 <script src="start.js"></script>
 </html>

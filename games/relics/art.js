@@ -2,8 +2,8 @@
 const Art=(()=>{
   const g=document.querySelector('#scene').getContext('2d');
   const bar=new Image(),sheet=new Image();
-  bar.src='../../assets/relics/bar.png';sheet.src='../../assets/relics/tiles.png';
-  const ready=Promise.all([bar.decode(),sheet.decode()]);
+  bar.src='../../assets/relics/bar.webp';sheet.src='../../assets/relics/tiles.webp';
+  const ready=Promise.all([GameLoader.decode(bar),GameLoader.decode(sheet)]);
   // Первые предметы и пустая ячейка взяты из исходного экрана без бликов слияния.
   const crops=[
     [1096,68,168,188],null,[715,664,185,195],[522,664,185,195],

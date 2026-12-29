@@ -59,20 +59,23 @@ const Scene=(()=>{
     ctx.scale(-1,1);ctx.rotate(-angle);ctx.drawImage(frame,-x,-y);
     return copy;
   }
-  async function load(){
-    // У «Идеального налива» и «Четырёх кранов» одни и те же листы гостей.
+  async function load(hero=Club.load().hero){
+    const who=guestNames[hero];
     const portraits={
-      Компания:'Группы/Компания',normalGuests:'Группы/Динарыч-Серёжа/Гости',vovaGuest:'Вова/Гость',
-      squat1:'Группы/На-корточках-1',squat2:'Группы/На-корточках-2',
-      guests0:'Группы/Лена-Герман/Гости',guests2:'Группы/Виталя-Толя/Гости',
-      'Лена-и-Герман':'Группы/Лена-Герман/Розлив','Виталя-и-Толя':'Группы/Виталя-Толя/Розлив'
+      normalGuests:'Группы/Динарыч-Серёжа/Гости',guests0:'Группы/Лена-Герман/Гости',guests2:'Группы/Виталя-Толя/Гости',
+      [sheets[hero]]:who+'/Краны'
     };
-    const portraitsOnly=guestNames.slice(sheets.length);
-    locals.concat(portraitsOnly).forEach(name=>portraits[name]=name+'/Портрет');
-    sheets.forEach((key,i)=>portraits[key]=guestNames[i]+'/Краны');
-    await Promise.all([...Object.keys(portraits),'tapBar','tapProp'].map(async name=>{
-      const im=images[name]=new Image();im.src=portraits[name]?Characters.url(portraits[name]):'../../assets/pub/'+name+'.png';await im.decode();
-    }));
+    if(hero!==0)portraits.vovaGuest='Вова/Гость';
+    if(hero<4){
+      portraits.Компания='Группы/Компания';
+      portraits.squat1='Группы/На-корточках-1'
+    }else{
+      portraits[who]=who+'/Портрет';
+      portraits.squat2='Группы/На-корточках-2';
+      portraits[night[who][0]]=hero===6?'Группы/Виталя-Толя/Розлив':'Группы/Лена-Герман/Розлив'
+    }
+    await Promise.all([GameUI.surpriseReady,...[...Object.keys(portraits),'tapBar','tapProp'].map(name=>
+      GameLoader.image(images,name,portraits[name]?Characters.url(portraits[name]):'../../assets/pub/'+name+'.webp'))]);
     // В порядке guestNames. Ожидание, недовольство, жест ладонью, кулак.
     const frames=[
       ['vovaGuest',[52,515,79,432],[575,1031,100,430],[1114,1550,104,431],[45,493,596,922]],
@@ -84,33 +87,32 @@ const Scene=(()=>{
       ['guests2',[10,434,654,943],[441,859,654,943],[882,1302,654,943],[5,426,945,1200]]
     ];
     frames.forEach(([name,...poses],id)=>{
+      if(id===hero||guests[id])return;
       guests[id]=poses.map(([l,r,t,b])=>crop(images[name],l,t,r-l,b-t));
     });
-    // Для ожидания берём те же фигуры, что и в меню выбора.
-    for(const frame of [2,0,1,4])idle.push(crop(images.Компания,Math.round(frame*396.6),0,396,793));
-    for(const name of locals)idle.push(images[name]);
-    for(const [id,name] of sheets.entries()){
-      const sheet=images[name],hold=night[guestNames[id]];
-      // Первый лист разбит на четыре квадрата, на втором три героя в ряд.
-      const squat=id<4?crop(images.squat1,id%2*627,(id>>1)*627,627,627)
-        :crop(images.squat2,(id-4)*724,0,724,724);
-      if(hold){
-        const [file,l,r,x,y]=hold;
-        const left=[crop(sheet,0,0,490,887),crop(sheet,490,0,790,887),squat];
-        poses.push({left,right:left,shock:crop(sheet,1280,0,470,887),
-          hold:crop(images[file],l,0,r-l,1176),grip:[x-l,y,1175]});
-        continue;
-      }
-      // На высоте локтя верхней позе нужно больше места, чем на высоте кисти нижней.
-      const upper=crop(sheet,0,0,620,887),lower=crop(sheet,568,0,736,887);
-      upper.getContext('2d').clearRect(568,430,52,457);
-      lower.getContext('2d').clearRect(0,0,52,430);
-      const ink=prints[id],left=[upper,lower,squat];
-      poses.push({left,right:left.map((frame,i)=>reversePrint(frame,ink[i])),
-        shock:crop(sheet,1304,0,470,887)});
-    }
-    await GameUI.surpriseReady;
+    if(!poses[hero])prepareHero(hero,sheets[hero]);
     background();
+  }
+  function prepareHero(id,name){
+    idle[id]=id<4?crop(images.Компания,Math.round([2,0,1,4][id]*396.6),0,396,793):images[guestNames[id]];
+    const sheet=images[name],hold=night[guestNames[id]];
+    // Первый лист разбит на четыре квадрата, на втором три героя в ряд.
+    const squat=id<4?crop(images.squat1,id%2*627,(id>>1)*627,627,627)
+      :crop(images.squat2,(id-4)*724,0,724,724);
+    if(hold){
+      const [file,l,r,x,y]=hold;
+      const left=[crop(sheet,0,0,490,887),crop(sheet,490,0,790,887),squat];
+      poses[id]={left,right:left,shock:crop(sheet,1280,0,470,887),
+        hold:crop(images[file],l,0,r-l,1176),grip:[x-l,y,1175]};
+      return;
+    }
+    // На высоте локтя верхней позе нужно больше места, чем на высоте кисти нижней.
+    const upper=crop(sheet,0,0,620,887),lower=crop(sheet,568,0,736,887);
+    upper.getContext('2d').clearRect(568,430,52,457);
+    lower.getContext('2d').clearRect(0,0,52,430);
+    const ink=prints[id],left=[upper,lower,squat];
+    poses[id]={left,right:left.map((frame,i)=>reversePrint(frame,ink[i])),
+      shock:crop(sheet,1304,0,470,887)};
   }
   function counter(x,y,sign){
     g.save();g.translate(x,y);g.scale(sign,1);

@@ -1,6 +1,6 @@
 #lobby:not([hidden]){
   position:relative;width:100vw;height:var(--field-height);padding:2vmin;
-  background:linear-gradient(#1307049c,#1b0807c9),url(../assets/coaster/Стол.png) center/cover;
+  background:linear-gradient(#1307049c,#1b0807c9),url(../assets/coaster/Стол.webp) center/cover;
   display:grid;place-content:center;justify-items:center;overflow:auto;
   color:#fff1cf;text-align:center;font:700 clamp(14px,2.1vmin,22px)/1.25 Arial
 }

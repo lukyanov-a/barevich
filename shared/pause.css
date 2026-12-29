@@ -5,7 +5,7 @@
   box-sizing:border-box;overflow:auto;text-align:center;touch-action:pan-y;
   width:min(94vw,398px);max-height:calc(100dvh - 16px);padding:var(--pad);
   border:2px solid #e6a14e;border-radius:22px;
-  background:linear-gradient(#2c120887,#25100c 165px,#140b0b),url(../assets/coaster/Стол.png) center top/auto 375px no-repeat,#21100e;
+  background:linear-gradient(#2c120887,#25100c 165px,#140b0b),url(../assets/coaster/Стол.webp) center top/auto 375px no-repeat,#21100e;
   box-shadow:inset 0 0 0 4px #1e0e0b,inset 0 0 0 5px #a664338c,0 16px 70px #080201da
 }
 #matchMenu.menu::backdrop{background:#0b0504b8;backdrop-filter:blur(5px)}

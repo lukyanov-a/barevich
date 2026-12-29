@@ -141,7 +141,9 @@ function cast() {
 // Центр лица и верх кадра в долях высоты портрета из меню.
 const faceCrop={'Баревич':[0,.01],'Динарыч':[.043,.017],'Серёжа':[0,.028],'Вова':[.04,.02],
   'Виталя':[-.01,0,.27],'Лена':[.01,.017,.27],'Герман':[-.014,0,.27],'Толя':[-.022,0,.27]};
-function resultPortrait(hero,kind){
+let portraitVersion=0;
+async function resultPortrait(hero,kind){
+  const version=++portraitVersion;
   const canvas=$('resultHero'), g=canvas.getContext('2d');
   g.clearRect(0,0,canvas.width,canvas.height);
   if(kind==='lost'){
@@ -150,6 +152,14 @@ function resultPortrait(hero,kind){
     const top=2*(anchorY-poses[hero][0]-5);
     g.drawImage(frame,(canvas.width-frame.width)/2,-top);
   }else{
+    if(!art[hero]){
+      const img=$(portraits[hero]||'cast4');
+      if(!img.src)img.src=img.dataset.src;
+      await GameLoader.decode(img);
+      if(version!==portraitVersion)return;
+      if(portraits[hero])art[hero]=img;
+      else preparePortraits()
+    }
     const source=art[hero];
     const [dx,top,span=.32]=faceCrop[hero], size=source.height*span;
     g.drawImage(source,source.width/2+dx*source.height-size/2,top*source.height,

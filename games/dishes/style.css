@@ -8,7 +8,8 @@ main{height:var(--field-height);display:grid;grid-template-rows:minmax(0,1fr) au
 footer{display:flex;align-items:center;justify-content:space-evenly;gap:1vw;background:linear-gradient(#301912,#160b0a)}
 #tray span{display:flex;align-items:center;gap:.45em;white-space:nowrap}
 main b{color:var(--gold);font:400 1.4em/1.1 Impact,"Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
-#room{position:relative;min-height:0;touch-action:none}
+#room{position:relative;min-height:0;touch-action:none;overflow:clip}
+#places{position:absolute;inset:0 auto auto 0}
 #scene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .table,#kitchen{position:absolute;translate:-50% -50%;min-height:0;min-width:0;touch-action:none;display:flex;justify-content:center;align-items:flex-start}
 .table:disabled{pointer-events:none}
@@ -23,13 +24,13 @@ footer{min-height:54px;padding:1.2dvh max(2vw,env(safe-area-inset-left)) max(1.2
 #tray{display:flex;align-items:center;gap:.24em}
 #tray span{margin-right:.35em}
 #tray i{width:1.96em;aspect-ratio:1.1;background:#100707;box-shadow:inset 0 0 0 1.5px #98683c;border-radius:.28em}
-#tray i:is(.glass,.mug,.sauce,.bone){background-image:url("../../assets/dishes/Посуда.png");background-size:258% auto;background-repeat:no-repeat;background-color:#3a1c0c;box-shadow:inset 0 0 0 1.5px #d59841}
+#tray i:is(.glass,.mug,.sauce,.bone){background-image:url("../../assets/dishes/Посуда.webp");background-size:258% auto;background-repeat:no-repeat;background-color:#3a1c0c;box-shadow:inset 0 0 0 1.5px #d59841}
 #tray .glass{background-position:9% -4%}
 #tray .mug{background-position:91% -4%}
 #tray .sauce{background-position:9% 105%}
 #tray .bone{background-position:91% 105%}
 #hint{font-size:clamp(13px,2.15vmin,22px);text-align:center;text-wrap:balance}
-#kitchen.inside span{visibility:hidden}
+#kitchen.inside span,#places [inert] span{visibility:hidden}
 #summary{white-space:pre-line}
 @media (orientation:portrait){
   footer{display:grid;grid-template-columns:1fr;row-gap:1.1dvh;padding-inline:4vw}

@@ -13,15 +13,10 @@ function makePlayers(c){
     [[433,295],[433,296],[466,296],[465,296],[433,296],[466,296]],
     [[432,293],[434,293],[468,293],[466,293],[434,293],[466,293]]
   ];
-  const sheets=Club.coaster.names.map(name=>{
-    const img=new Image();
-    img.src=Characters.url(name+'/Дуэль');
-    return img;
-  });
-  let loaded=false;
-  const ready=Promise.all(sheets.map(img=>img.decode())).then(()=>{
-    loaded=true;
-  });
+  const sheets=[];
+  function load(i){
+    return GameLoader.image(sheets,i,Characters.url(Club.coaster.names[i]+'/Дуэль'))
+  }
 
   let winner,reaction;
   const age=[Infinity,Infinity];
@@ -102,7 +97,7 @@ function makePlayers(c){
   // Постоянный масштаб для каждого края стола с запасом на самый широкий выпад.
   const scales=[.81,.9];
   function draw(s,i,reduced,{x,y}){
-    if(!loaded)return false;
+    if(!sheets[i?s.rival:s.hero])return false;
     const hero=i?s.rival:s.hero,frame=pose(s,i,reduced),[gx,gy]=grips[hero][frame];
     // Только Динарыч на исходном листе смотрит влево.
     const facing=+(hero===1);
@@ -123,5 +118,5 @@ function makePlayers(c){
     c.restore();
     return true;
   }
-  return {ready,reset,hit,step,pose,draw,goal,relax};
+  return {load,reset,hit,step,pose,draw,goal,relax};
 }

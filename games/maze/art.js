@@ -3,6 +3,8 @@ const Art=(()=>{
   const canvas=document.getElementById('bar'),g=canvas.getContext('2d');
   const base=document.createElement('canvas'),floor=base.getContext('2d');
   base.width=canvas.width;base.height=canvas.height;
+  const view=roomCamera(canvas);
+  const resize=()=>view.resize(base.width,base.height);
   const tileW=96,tileH=70,left=30,top=140;
   const X=p=>left+(p%15+.5)*tileW,Y=p=>top+(Math.floor(p/15)+.5)*tileH;
   const mix=(a,b,t)=>a+(b-a)*t;
@@ -33,28 +35,46 @@ const Art=(()=>{
     f.width=w;f.height=h;f.getContext('2d').drawImage(images[img],x,y,w,h,0,0,w,h);
     frames[id]=f;
   }
-  async function load(){
+  async function loadHero(hero){
     // У Вовы два отдельных листа. У остальных героев шаг и заказ на одном листе.
     const sheets=[
       ['Динарыч',[190,540,910,1268],[3,355,717,1085]],
       ['Серёжа',[194,527,890,1235],[4,363,709,1086]],
       ['Виталя',[196,550,915,1270],[5,362,718,1085]]
     ];
-    const files=['room','props','walk','npc','booths','faces','carry','Официант',
-      'Круглые-столы','Диваны','Гопник','Вонючка',...sheets.map(([name])=>name)];
-    const people={npc:'Гости/Патрули',walk:'Вова/Лабиринт',faces:'Баревич/Эмоции',carry:'Вова/Заказ',
-      Официант:'Официант/Движение',Гопник:'Гопник/Движение',Вонючка:'Вонючка/Движение'};
-    for(const [name] of sheets)people[name]=name+'/Лабиринт';
-    for(const name of Club.heroes){
-      if(Characters.sizes[name+'/Лабиринт'])continue;
-      people[name]=name+'/Портрет';files.push(name)
+    const name=Club.heroes[hero];
+    if(!hero){
+      await Promise.all([GameLoader.image(images,'walk',Characters.url('Вова/Лабиринт')),
+        GameLoader.image(images,'carry',Characters.url('Вова/Заказ'))]);
+      for(let i=0;i<4;i++){
+        const x=[192,542,900,1252][i];
+        for(const set of ['walk','carry']){
+          frame(set+'down'+i,set,x-133,4,266,355);
+          frame(set+'side'+i,set,x-133,360,266,355);
+          frame(set+'up'+i,set,x-133,715,266,369);
+        }
+      }
+      return
     }
-    await Promise.all(files.map(async name=>{
-      const img=images[name]=new Image();
-      img.src=people[name]?Characters.url(people[name]):'../../assets/'+(name==='Круглые-столы'?'maze/':'hall/')+name+'.png';
-      await img.decode()
-    }));
-    for(const name of Club.heroes)if(images[name])frames[name]=images[name];
+    const sheet=sheets.find(([who])=>who===name);
+    if(!sheet)return GameLoader.image(frames,name,Characters.url(name+'/Портрет'));
+    await GameLoader.image(images,name,Characters.url(name+'/Лабиринт'));
+    const [,centers,rows]=sheet;
+    for(const [row,view] of ['down','side','up'].entries()){
+      centers.forEach((x,i)=>{
+        const key=name+(i<2?'walk':'carry')+view+(i%2);
+        frame(key,name,x-133,rows[row],266,rows[row+1]-rows[row]);
+      });
+    }
+  }
+  async function load(){
+    const files=['room','props','npc','booths','faces','Официант','Круглые-столы','Диваны','Гопник','Вонючка'];
+    const people={npc:'Гости/Патрули',faces:'Баревич/Эмоции',
+      Официант:'Официант/Движение',Гопник:'Гопник/Движение',Вонючка:'Вонючка/Движение'};
+    await Promise.all([loadHero(Club.load().hero),...files.map(name=>{
+      const src=people[name]?Characters.url(people[name]):'../../assets/'+(name==='Круглые-столы'?'maze/':'hall/')+name+'.webp';
+      return GameLoader.image(images,name,src)
+    })]);
     const props=[[22,26,478,272],[530,26,474,272],[1039,26,478,272],
       [103,327,312,328],[593,308,337,391],[1146,302,236,398],
       [180,684,163,334],[588,704,336,318],[1090,704,337,318]];
@@ -62,22 +82,6 @@ const Art=(()=>{
     const set=[[528,15,440,434],[1085,2,389,494],
       [96,552,341,427],[652,517,230,499],[1168,514,225,500]];
     set.forEach((box,i)=>frame(['fern','W','mug','F','L'][i],'booths',...box));
-    for(let i=0;i<4;i++){
-      const x=[192,542,900,1252][i];
-      for(const set of ['walk','carry']){
-        frame(set+'down'+i,set,x-133,4,266,355);
-        frame(set+'side'+i,set,x-133,360,266,355);
-        frame(set+'up'+i,set,x-133,715,266,369);
-      }
-    }
-    for(const [name,centers,rows] of sheets){
-      for(const [row,view] of ['down','side','up'].entries()){
-        centers.forEach((x,i)=>{
-          const key=name+(i<2?'walk':'carry')+view+(i%2);
-          frame(key,name,x-133,rows[row],266,rows[row+1]-rows[row]);
-        });
-      }
-    }
     for(let i=0;i<3;i++){
       frame('round'+i,'Круглые-столы',724*i,0,724,724);
       frame('sofa'+i,'Диваны',[248,740,1273][i]-214,30,428,950);
@@ -222,6 +226,7 @@ const Art=(()=>{
     const phase=t*t*(3-2*t);
     const x=ev?mix(X(ev.from),X(s.pos),phase):X(s.pos),y=ev?mix(Y(ev.from),Y(s.pos),phase):Y(s.pos);
     const room=Maze.rooms[s.index];
+    view.follow(x,y);
     g.drawImage(base,0,0);odor(room,time);pickups(s,time);
     route(s,path,hover);
     if(t===1&&s.shield<=1&&Maze.risk(s,s.pos,true)){
@@ -289,7 +294,8 @@ const Art=(()=>{
     }});
     actors.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());
     if(s.hop>20){
-      const shade=g.createRadialGradient(750,390,300,750,390,810);
+      const cx=view.x+view.width/2,cy=view.y+view.height/2;
+      const shade=g.createRadialGradient(cx,cy,view.height*.38,cx,cy,Math.hypot(view.width,view.height)/2);
       shade.addColorStop(0,'#2c001300');shade.addColorStop(1,'rgba(49,4,36,'+Math.min(.62,s.hop*.007)+')');
       rect(g,0,0,1500,780,0,shade);
     }
@@ -300,11 +306,10 @@ const Art=(()=>{
       text(g,award.label,X(award.pos),Y(award.pos)-77-41*f,28,award.color,6,award.damage);
       g.restore();
     }
-    if(ev&&(ev.hit||ev.spill))rect(g,3,3,1494,774,8,'#0000','#ff5040'+Math.floor(255*(1-t)).toString(16).padStart(2,'0'),8);
+    if(ev&&(ev.hit||ev.spill))rect(g,view.x+3,view.y+3,view.width-6,view.height-6,8,'#0000','#ff5040'+Math.floor(255*(1-t)).toString(16).padStart(2,'0'),8);
   }
   function cell(e,s){
-    const box=canvas.getBoundingClientRect();
-    const x=(e.clientX-box.left)*1500/box.width,y=(e.clientY-box.top)*780/box.height;
+    const {x,y}=view.point(e);
     if(y<top){
       for(const k of ['G','L']){
         const p=s.items.indexOf(k);
@@ -315,5 +320,5 @@ const Art=(()=>{
     if(x<left||x>=1500-left||y>=top+9*tileH)return -1;
     return Math.floor((x-left)/tileW)+15*Math.floor((y-top)/tileH);
   }
-  return {load,render,prepare,icon,cell};
+  return {load,loadHero,render,prepare,icon,cell,resize};
 })();

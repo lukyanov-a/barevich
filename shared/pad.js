@@ -1,5 +1,5 @@
 'use strict';
-// Крупная копия управления под широким полем в портретной ориентации.
+// Дополнительные кнопки повторяют команды игрового поля.
 (()=>{
   const get=id=>document.getElementById(id);
   const maze=!!get('bar');
@@ -24,7 +24,9 @@
     }else{
       const keys=[...get('zones').children];
       for(const [i,name] of ['↖ Верхний','Верхний ↗','↙ Нижний','Нижний ↘'].entries()){
-        add(name,()=>keys[i].click())
+        const b=add(name,()=>keys[i].click());
+        b.setAttribute('aria-label',keys[i].ariaLabel);
+        watch(keys[i],()=>b.setAttribute('aria-pressed',keys[i].getAttribute('aria-pressed')||'false'))
       }
     }
   }

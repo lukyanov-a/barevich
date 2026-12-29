@@ -2,20 +2,24 @@
 // Общая геометрия табло совпадает с дуэлью. Игра передаёт значения из своей модели.
 const Scoreboard=(()=>{
   // Одно сердце на жизнь. Тот же рисунок используем для урона на игровом поле.
-  const heart=new Image();
-  heart.src=new URL('../assets/heart.svg',document.currentScript.src).href;
+  const heartUrl=new URL('../assets/heart.svg',document.currentScript.src).href;
+  let heart;
+  function heartImage(){
+    return heart??=Object.assign(new Image(),{src:heartUrl})
+  }
   function amount(value){
     const whole=Math.floor(value),fraction=['','¼','½','¾'][value%1*4];
     return whole===0&&fraction?fraction:whole+fraction
   }
   function lives(value,max,guard=false){
+    heartImage();
     return {label:'Жизни',value,max,hearts:true,guard,detail:amount(value)+' / '+max}
   }
   function damage(ctx,loss,x,y,size,stroke=0){
     const width=ctx.measureText(loss).width;
     if(stroke)ctx.strokeText(loss,x-size/2,y);
     ctx.fillText(loss,x-size/2,y);
-    if(heart.naturalWidth)ctx.drawImage(heart,x+width/2-size/2,y-size/2,size,size)
+    if(heartImage().naturalWidth)ctx.drawImage(heart,x+width/2-size/2,y-size/2,size,size)
   }
   const symbols={
     goal:'M12 21a9 9 0 1 1 9-9 M12 17a5 5 0 1 1 5-5 M12 12 21 3 M16 8V4l3-3v4h4l-3 3z',
@@ -98,5 +102,5 @@ const Scoreboard=(()=>{
     }
     return {status,sync,update,prompt}
   }
-  return {create,lives,amount,damage,heart}
+  return {create,lives,amount,damage,get heart(){return heartImage()}}
 })();

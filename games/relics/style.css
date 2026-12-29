@@ -1,6 +1,6 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;height:100dvh;background:#140807;display:grid;place-items:center;overflow:hidden;user-select:none;overscroll-behavior:none}
-body::before{content:"";position:fixed;inset:-10%;background:center/cover url(../../assets/relics/bar.png);filter:blur(32px) brightness(.32);z-index:-1}
+body::before{content:"";position:fixed;inset:-10%;background:center/cover url(../../assets/relics/bar.webp);filter:blur(32px) brightness(.32);z-index:-1}
 main{width:min(100vw,calc(var(--field-height)*1672/941));aspect-ratio:1672/941;position:relative;box-shadow:0 0 42px #120404;container-type:inline-size}
 canvas{display:block;width:100%;touch-action:none}
 #scene{cursor:grab}

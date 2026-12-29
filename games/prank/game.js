@@ -6,8 +6,19 @@ const poses={away:0,side:1,caught:2,front:3,turn:4,walk:5,pour:7,polish:8,hit:10
 const names=Club.coaster.names;
 const annoys={peanut:'Арахис',tray:'Рикошет',combo:'Комбо',mug:'Круги',bell:'Звонок'};
 const choosing=()=>!$('lobby').hidden;
-const sheets=['Спиной','Боком','Поймал','За-стойкой','У-крана','Шаг-1','Шаг-2','Спиной-к-гостю','Стакан-1','Стакан-2','Попадание','Через-плечо','Взгляд-поверх-стакана'].map(file=>{
-  const image=new Image();image.src=Characters.url('Группы/За-стойкой/'+file);return image
+const sheets=[],files=['Спиной','Боком','Поймал','За-стойкой','У-крана','Шаг-1','Шаг-2','Спиной-к-гостю','Стакан-1','Стакан-2','Попадание','Через-плечо','Взгляд-поверх-стакана'];
+async function loadRival(i){
+  if(i===undefined)return;
+  const separateTurn=i>=3&&i<=6;
+  await Promise.all(files.map((file,index)=>{
+    if(index===poses.turn&&!separateTurn)return;
+    if((index===poses.side||index===poses.away)&&separateTurn)return;
+    if(reduced.matches&&(index===poses.walk+1||index===poses.polish+1))return;
+    return GameLoader.image(sheets,index,Characters.url('Группы/За-стойкой/'+file))
+  }))
+}
+reduced.addEventListener('change',()=>{
+  if(!reduced.matches&&loaded&&!choosing())loadRival(state.rival).catch(console.error)
 });
 function paint(canvas,i,index,flip=false){
   // У Витали, Лены, Германа и Толи оба поворота на отдельном листе.
@@ -53,9 +64,9 @@ function draw(){
   if(!loaded||choosing())return;
   const s=state;
   const fraction=elapsed/beat;
-  const stride=reduced.matches?0:Math.abs(s.x)%2;
+  const stride=reduced.matches||!sheets[poses.walk+1]?0:Math.abs(s.x)%2;
   const pose=Pranks.pose(s);
-  const index=Pranks.hit(s)?poses.hit:pose==='polish'?poses.polish+(reduced.matches?0:s.steps%2):
+  const index=Pranks.hit(s)?poses.hit:pose==='polish'?poses.polish+(reduced.matches||!sheets[poses.polish+1]?0:s.steps%2):
     Pranks.walking(s)?poses.walk+stride:s.wiping?poses.side:
     pose==='front'&&s.reaction==='caught'?poses.caught:poses[pose];
   const key=[s.rival,index,s.look].join();
@@ -289,11 +300,12 @@ GameUI.mount({
   restartLabel:'Сменить бармена',
   id:'prank',dialog,hero:()=>state?.hero??Club.load().hero,traits:()=>Club.perks.prank,
   home:choosing,pause:panel,freeze:()=>{panel();return dialog.open},resume,
+  prepareHero:i=>loadRival(GameUI.rivalFor(state,i)),prepareRival:loadRival,
   progress:()=>!state.end&&state.turn>0,restart,change:i=>init(true,GameUI.rivalFor(state,i))
 });
 init();
 scene.resize();
-GameLoader.run(Promise.all([scene.ready,...sheets.map(image=>image.decode())]),()=>{
+GameLoader.run(Promise.all([scene.ready,loadRival(state.rival)]),()=>{
   loaded=true;
   if(!choosing()){hud();run()}
 });
