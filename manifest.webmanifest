@@ -1,0 +1,26 @@
+{
+  "name": "Баревич",
+  "short_name": "Баревич",
+  "id": "/",
+  "description": "12 игр в одном баре. Разноси заказы, собирай реликвии и соревнуйся с завсегдатаями в пивном боулинге.",
+  "categories": ["games"],
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#100b08",
+  "theme_color": "#100b08",
+  "icons": [
+    { "src": "assets/icons/192.webp", "sizes": "192x192", "type": "image/webp" },
+    { "src": "assets/icons/512.webp", "sizes": "512x512", "type": "image/webp" },
+    { "src": "assets/icons/maskable.webp", "sizes": "512x512", "type": "image/webp", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "assets/install/slide.webp", "sizes": "960x480", "type": "image/webp", "label": "Пивной боулинг" },
+    { "src": "assets/install/relics.webp", "sizes": "960x480", "type": "image/webp", "label": "Реликвии Баревича" },
+    { "src": "assets/install/draft.webp", "sizes": "960x480", "type": "image/webp", "label": "Идеальный налив" },
+    { "src": "assets/install/slide.webp", "sizes": "960x480", "type": "image/webp", "form_factor": "wide", "label": "Пивной боулинг" }
+  ]
+}

@@ -2,13 +2,23 @@
 <html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icons/180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Баревич">
+<meta name="theme-color" content="#100b08">
+<meta name="push-receiver" content="">
 <title>Баревич · Сборник</title>
 <link rel="stylesheet" href="shared/loading.css">
 <link rel="stylesheet" href="menu/base.css">
 <link rel="stylesheet" href="menu/hall.css">
 <link rel="stylesheet" href="shared/game-ui.css">
-<body>
+<body data-metrika="116358983">
+<noscript><div><img src="https://mc.yandex.ru/watch/116358983" style="position:absolute; left:-9999px;" alt=""></div></noscript>
 <script src="shared/loading.js" data-home></script>
+<script src="shared/pwa.js"></script>
+<audio id="introMusic" preload="none" src="assets/audio/intro.mp3"></audio>
 <main>
 <section id="hall">
   <p class="warning" hidden>Хранилище закрыто. Прогресс действует до выхода.</p>
@@ -16,6 +26,22 @@
     <div class="preview">
       <div id="brand"></div>
       <div class="utilities">
+        <button id="install" hidden aria-label="Установить игру" title="Установить игру">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+          </svg><span>Установить</span>
+        </button>
+        <button id="offline" hidden aria-label="Игра без интернета" aria-haspopup="dialog" aria-controls="appPanel">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 18a5 5 0 0 1-.7-9.95 6.8 6.8 0 0 1 13 1.1A4.5 4.5 0 0 1 18 18H6Z"/>
+            <path class="done" d="m9 12 2 2 4-4"/><path class="lost" d="M3 3l18 18"/>
+          </svg><span></span>
+        </button>
+        <button id="bell" hidden aria-label="Уведомления" title="Уведомления" aria-haspopup="dialog" aria-controls="pushPanel">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v2m-6 6a6 6 0 0 1 12 0c0 4 1 5 2 7H4c1-2 2-3 2-7ZM10 20a2.5 2.5 0 0 0 4 0"/>
+          </svg>
+        </button>
         <button id="audio" aria-label="Звук"></button>
       </div>
       <div id="feature" aria-live="polite"></div>
@@ -24,11 +50,32 @@
   </div>
 </section>
 </main>
+<dialog id="appPanel" class="game-panel" aria-labelledby="appTitle">
+  <div class="game-info">
+    <h2 id="appTitle"></h2>
+    <p id="appMessage" role="status"></p>
+  </div>
+  <div class="game-actions">
+    <button id="appRetry" hidden>Повторить загрузку</button>
+    <button id="appBack">Понятно</button>
+  </div>
+</dialog>
+<dialog id="pushPanel" class="game-panel" aria-labelledby="pushTitle" aria-describedby="pushStatus">
+  <div class="game-info">
+    <h2 id="pushTitle">Уведомления</h2>
+    <p id="pushStatus" role="status"></p>
+  </div>
+  <div class="game-actions">
+    <button id="pushAction" hidden></button>
+    <button id="pushBack">Назад</button>
+  </div>
+</dialog>
 <script src="menu/catalog.js"></script>
 <script src="assets/characters/catalog.js"></script>
 <script src="shared/club.js"></script>
 <script src="shared/game-ui.js"></script>
 <script src="shared/album.js"></script>
 <script src="menu/hall.js"></script>
+<script src="menu/push.js"></script>
 </body>
 </html>

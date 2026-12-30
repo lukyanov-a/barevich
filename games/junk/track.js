@@ -1,7 +1,7 @@
 'use strict';
 const Track=(()=>{
   const canvas=document.querySelector('canvas'),g=canvas.getContext('2d',{alpha:false});
-  const pics={},heroArt={},H=900,horizon=266,foot=754;
+  const pics={},heroArt={},H=900,horizon=205,foot=810;
   let W,lane,center,heroH;
   function loadHero(i,stage){
     const {file,frames}=runners[i];
@@ -15,7 +15,9 @@ const Track=(()=>{
   }
   function resize(){
     const r=canvas.getBoundingClientRect(),scale=Math.min(2,devicePixelRatio,2400/r.width);
-    W=H*r.width/r.height;lane=Math.min(240,W*.277);heroH=Math.min(224,lane*1.6);
+    W=H*r.width/r.height;
+    // Оставляем место для трёх полос и смещения камеры при смене полосы.
+    lane=Math.min(320,W*.23);heroH=Math.min(296,lane*1.12);
     canvas.width=Math.round(r.width*scale);canvas.height=Math.round(r.height*scale);
     g.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
     g.imageSmoothingQuality='medium';
@@ -77,10 +79,10 @@ const Track=(()=>{
   }
   function road(s){
     const far=project(12000),bottom=project(-440);
-    const bgH=Math.min(640,Math.max(371,W*.38)),bgW=Math.max(W+60,bgH*2.4);
-    g.drawImage(pics.sunset,(W-bgW)/2-(s.x-1)*12,320-bgH*.90,bgW,bgH);
-    g.fillStyle=ramp(270,350,'#46264100','#42283e');g.fillRect(0,270,W,80);
-    g.fillStyle=ramp(350,H,'#42283e','#160f1f');g.fillRect(0,350,W,H-350);
+    const bgH=Math.min(540,Math.max(320,W*.34)),bgW=Math.max(W+60,bgH*2.4);
+    g.drawImage(pics.sunset,(W-bgW)/2-(s.x-1)*12,horizon+50-bgH*.90,bgW,bgH);
+    g.fillStyle=ramp(horizon,horizon+80,'#46264100','#42283e');g.fillRect(0,horizon,W,80);
+    g.fillStyle=ramp(horizon+80,H,'#42283e','#160f1f');g.fillRect(0,horizon+80,W,H-horizon-80);
     stripe(far,bottom,-1.62,1.62,ramp(far.y,H,'#925352','#272336'));
     for(let n=-1;n<=1;n++){
       stripe(far,bottom,n-.47,n+.47,n===0?'#281d354d':'#22182d60');
@@ -129,8 +131,8 @@ const Track=(()=>{
       }
     }
     for(const d of [-1,1])stripe(far,bottom,d*1.63,d*42,'#17102670');
-    g.fillStyle=ramp(235,315,'#ff9b5300','#ff9b535e');g.fillRect(0,235,W,80);
-    g.fillStyle=ramp(315,460,'#ff9b535e','#ffc86900');g.fillRect(0,315,W,145);
+    g.fillStyle=ramp(far.y-80,far.y,'#ff9b5300','#ff9b535e');g.fillRect(0,far.y-80,W,80);
+    g.fillStyle=ramp(far.y,far.y+145,'#ff9b535e','#ffc86900');g.fillRect(0,far.y,W,145);
   }
   function pipe(x,y,w,h){
     const top=y-h*.96,bottom=y-h*.64;

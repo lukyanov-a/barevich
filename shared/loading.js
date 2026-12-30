@@ -59,6 +59,7 @@ const GameLoader=(()=>{
   }
 
   const sources=new Map();
+  let reveal=0;
   let done=0,jobs=1; // Первая задача — запуск страницы.
   function update(){
     if(screen.hidden||screen.classList.contains('failed'))return;
@@ -69,19 +70,43 @@ const GameLoader=(()=>{
     row.lastChild.textContent=done+' / '+total;
     row.firstChild.textContent=done===total?'Подготовка…':'Загрузка…'
   }
-  // Адрес уже запрошен только в рамках текущего перехода. После выгрузки
-  // браузер сам решает, взять файл из HTTP-кеша или загрузить заново.
-  function decode(image){
-    const src=image.src;
-    if(!jobs||sources.has(src))return image.decode();
-    screen.hidden=false;
-    const pending=image.decode().finally(()=>{
+  function track(src,task){
+    if(!jobs||sources.has(src))return task;
+    if(!reveal)screen.hidden=false;
+    const pending=task.finally(()=>{
       // Запоздалый ответ после ошибки не относится к повторной попытке.
       if(sources.get(src)===pending){done++;update()}
     });
     sources.set(src,pending);
     update();
     return pending
+  }
+  function decode(image){
+    return track(image.src,image.decode())
+  }
+  // Держим только ближайший набор. Два фоновых запроса оставляют место основной сцене.
+  const ahead=new Map();
+  let active=0;
+  function pump(){
+    for(const [url,entry] of ahead){
+      if(active>=2)break;
+      if(entry.pending)continue;
+      active++;
+      const img=new Image();
+      img.fetchPriority='low';
+      img.src=url;
+      entry.pending=img.decode().then(()=>entry.image=img,()=>null).finally(()=>{
+        active--;
+        if(!entry.image&&ahead.get(url)===entry)ahead.delete(url);
+        pump()
+      })
+    }
+  }
+  function prefetch(urls){
+    const wanted=new Set(urls.map(src=>new URL(src,document.baseURI).href));
+    for(const url of ahead.keys())if(!wanted.has(url))ahead.delete(url);
+    for(const url of wanted)if(!ahead.has(url))ahead.set(url,{});
+    pump()
   }
   function preload(src){
     const url=new URL(src,document.baseURI).href;
@@ -92,6 +117,22 @@ const GameLoader=(()=>{
   }
   async function image(cache,key,src){
     if(cache[key])return;
+    const url=new URL(src,document.baseURI).href;
+    const entry=ahead.get(url);
+    ahead.delete(url);
+    if(entry?.image){cache[key]=entry.image;return}
+    if(entry?.pending){
+      // Если фоновая попытка не удалась, повторяем её как обычную загрузку.
+      const img=await track(url,entry.pending.then(async ready=>{
+        if(ready)return ready;
+        const retry=new Image();
+        retry.src=url;
+        await retry.decode();
+        return retry
+      }));
+      cache[key]=img;
+      return
+    }
     const img=new Image();
     img.src=src;
     await decode(img);
@@ -119,11 +160,21 @@ const GameLoader=(()=>{
   }
   function finish(){
     jobs--;
-    if(jobs||screen.classList.contains('failed'))return;
+    if(jobs)return;
+    clearTimeout(reveal);reveal=0;
+    if(screen.classList.contains('failed'))return;
     screen.hidden=true;
     screen.classList.add('transition');
     sources.clear();
     done=0
+  }
+  // На коротком переходе внутри партии оставляем последний кадр на экране.
+  function during(prepare,apply,retry){
+    if(!jobs)reveal=setTimeout(()=>{
+      reveal=0;
+      if(sources.size){screen.hidden=false;update()}
+    },180);
+    return transition(prepare,apply,retry)
   }
   async function transition(prepare,apply,retry){
     jobs++;
@@ -136,7 +187,7 @@ const GameLoader=(()=>{
     finally{finish()}
   }
   function change(prepare,i,apply){
-    if(!screen.hidden)return;
+    if(!screen.hidden||reveal)return;
     if(!prepare)return apply(i);
     const staged=[];
     return transition(()=>prepare(i,commit=>staged.push(commit)),()=>{
@@ -163,7 +214,7 @@ const GameLoader=(()=>{
     return transition(()=>Promise.all([...urls].map(preload)))
   }
   function block(e){
-    if(!portrait.matches&&(screen.hidden||screen.classList.contains('failed')))return;
+    if(!portrait.matches&&((screen.hidden&&!reveal)||screen.classList.contains('failed')))return;
     e.stopImmediatePropagation();
     if(e.cancelable)e.preventDefault()
   }
@@ -179,7 +230,8 @@ const GameLoader=(()=>{
     // Открытая пауза делает кнопку повтора недоступной за модальным окном.
     for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
     screen.classList.add('failed');
-    screen.textContent=home?'Не удалось открыть сборник':'Не удалось загрузить игру';
+    screen.textContent=!navigator.onLine?'Нет интернета. Подключись к сети, чтобы загрузить недостающие файлы.':
+      home?'Не удалось открыть сборник':'Не удалось загрузить игру';
     const retry=document.createElement('button');
     retry.textContent='Повторить';
     retry.onclick=()=>{
@@ -203,6 +255,19 @@ const GameLoader=(()=>{
   function scriptError(e){
     if(e.target instanceof HTMLScriptElement)failed('Не загружен скрипт '+e.target.src)
   }
+  function metrika(id){
+    const src='https://mc.yandex.ru/metrika/tag.js?id='+id;
+    if(Array.from(document.scripts).some(script=>script.src===src))return;
+    const ym=window.ym=window.ym||function(){(ym.a=ym.a||[]).push(arguments)};
+    ym.l=ym.l||Date.now();
+    ym(id,'init',{ssr:true,webvisor:true,clickmap:true,ecommerce:'dataLayer',
+      referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true});
+    const script=document.createElement('script');
+    script.async=true;
+    script.fetchPriority='low';
+    script.src=src;
+    document.head.append(script)
+  }
   window.addEventListener('error',scriptError,true);
   async function run(assets,begin){
     try{
@@ -220,6 +285,14 @@ const GameLoader=(()=>{
       window.removeEventListener('error',scriptError,true);
       finish()
     }
+    // Метрика не входит в загрузку игры. Её блокировка не должна открывать окно повтора.
+    const id=Number(document.body.dataset.metrika);
+    if(started)window.dispatchEvent(new Event('barevich-ready'));
+    if(started&&id&&navigator.onLine){
+      const schedule=()=>setTimeout(()=>metrika(id),0);
+      if(document.readyState==='complete')schedule();
+      else window.addEventListener('load',schedule,{once:true})
+    }
   }
-  return {home,run,decode,preload,image,bundle,change,transition,panel,releaseCanvas,clearPanel}
+  return {home,run,decode,preload,prefetch,image,bundle,change,transition,during,panel,releaseCanvas,clearPanel}
 })();

@@ -2,14 +2,22 @@
 <html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="../../assets/icons/180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Баревич">
+<meta name="theme-color" content="#100b08">
 <title>Идеальный налив · Баревич</title>
 <link rel="stylesheet" href="bar.css">
 <link rel="stylesheet" href="../../shared/game-ui.css">
 <link rel="stylesheet" href="../../shared/pause.css">
 <link rel="stylesheet" href="../../shared/scoreboard.css">
 <link rel="stylesheet" href="../../shared/loading.css">
-<body>
+<body data-metrika="116358983">
+<noscript><div><img src="https://mc.yandex.ru/watch/116358983" style="position:absolute; left:-9999px;" alt=""></div></noscript>
 <script src="../../shared/loading.js"></script>
+<script src="../../shared/pwa.js"></script>
 <main>
 <header>
  <button id="book" aria-label="Альбом" title="Альбом">
@@ -24,16 +32,13 @@
  <div id="guest" aria-live="polite" aria-atomic="true"></div>
 </section>
 <section id="controls">
+ <button id="serve" hidden aria-keyshortcuts="Enter">Подать</button>
+ <button id="next" class="gold" disabled aria-keyshortcuts="Enter">Следующий</button>
  <div id="brief">
   <canvas id="sample" width="160" height="180" aria-hidden="true"></canvas>
   <div><b id="beer"></b> <span id="vessel"></span><div id="hint"></div></div>
  </div>
- <div id="buttons">
-  <button id="pour" class="gold" disabled aria-label="Удерживать для налива" aria-pressed="false" aria-keyshortcuts="Space">Зажми, чтобы налить</button>
-  <button id="serve" disabled aria-keyshortcuts="Enter">Подать</button>
- </div>
- <button id="next" class="gold" hidden></button>
- <div id="reading"><b id="left"></b><div id="feedback" aria-live="polite"></div></div>
+ <button id="pour" class="gold" disabled aria-pressed="false" aria-keyshortcuts="Space">Наливаем<small id="pourHint"></small></button>
 </section>
 <dialog aria-labelledby="heading">
 <div class="game-info"><h2 id="heading"></h2><section id="body"></section>

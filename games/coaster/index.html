@@ -2,6 +2,12 @@
 <html lang="ru">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="../../assets/icons/180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Баревич">
+<meta name="theme-color" content="#100b08">
 <title>Бирдекельный беспредел · Баревич</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../../shared/game-ui.css">
@@ -9,8 +15,10 @@
 <link rel="stylesheet" href="../../shared/scoreboard.css">
 <link rel="stylesheet" href="../../shared/opponents.css">
 <link rel="stylesheet" href="../../shared/loading.css">
-<body>
+<body data-metrika="116358983">
+<noscript><div><img src="https://mc.yandex.ru/watch/116358983" style="position:absolute; left:-9999px;" alt=""></div></noscript>
 <script src="../../shared/loading.js"></script>
+<script src="../../shared/pwa.js"></script>
 <header id="status" class="match-status">
   <p id="mySkill"></p>
   <div id="match" hidden>
@@ -37,7 +45,7 @@
 </section>
 <main aria-label="Бирдекельный беспредел">
   <div id="countdown" role="status" aria-atomic="true" hidden></div>
-  <canvas width="1672" height="941" aria-label="Ты слева. Веди биту вверх и вниз. Клик, касание или свайп вправо — подача или выпад."></canvas>
+  <canvas width="1672" height="728" aria-label="Ты слева. Веди биту вверх и вниз. Клик, касание или свайп вправо — подача или выпад."></canvas>
 </main>
 <dialog id="matchResult" aria-labelledby="heading">
   <div class="game-info">

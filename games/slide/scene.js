@@ -10,7 +10,7 @@ function makeSlideScene(canvas){
   const ready=GameLoader.bundle(art,fixed);
   const key=(id,action)=>GuestSprites.key(Slide.names[id],action);
   // Пока гость за стойкой, повторно используем его уже показанные позы.
-  async function prepare(s,{route=[],instant=false,changes=[],rows=s.empties}={},stage=apply=>apply()){
+  function plan(s,{route=[],instant=false,changes=[],rows=s.empties}={}){
     const animate=!instant;
     const shot=s.pending,files={},props={},full=new Set(),empty=new Set(rows.flat());
     function need(id,action){
@@ -52,6 +52,46 @@ function makeSlideScene(canvas){
       need(id,'walk');
       need(s.guests[i].id,'walk')
     }
+    return {files,props,full,empty}
+  }
+  function warm(files,props){
+    const urls=[];
+    for(const [cache,set] of [[effects,props],[cast,files]]){
+      for(const [k,url] of Object.entries(set)){
+        if(cache[k]?.src!==new URL(url,document.baseURI).href)urls.push(url)
+      }
+    }
+    GameLoader.prefetch(urls)
+  }
+  // Пока игрок целится, готовим хват и глотки только для гостей за стойкой.
+  function aim(s,instant,force=0,side=0){
+    if(s.end||instant&&!force&&!s.turn)return GameLoader.prefetch([]);
+    const target=s.guests[s.target].id;
+    const shot=force?Slide.aim(s,force,side):{kind:'hit',seat:s.target};
+    const {files,props}=plan({...s,pending:shot},{instant});
+    if(instant){
+      for(const {id,sips} of s.guests)if(!sips){
+        props['glass-'+id]=sprite('glass-'+id);
+        const k=key(id,'wave');
+        files[k]=GuestSprites.url(k)
+      }
+    }else{
+      const k=key(target,'catch');
+      files[k]=GuestSprites.url(k);
+      s.empties.forEach((row,i)=>{
+        if(!row.length)return;
+        const push=key(s.guests[i].id,'push');
+        files[push]=GuestSprites.url(push)
+      })
+    }
+    warm(files,props)
+  }
+  function upcoming(next,changes){
+    const {files,props}=plan(next,{changes});
+    warm(files,props)
+  }
+  async function prepare(s,motion,stage=apply=>apply()){
+    const {files,props,full,empty}=plan(s,motion);
     // Меняем посуду и гостей вместе, только после успешной подготовки всей сцены.
     const commits=[],defer=commit=>commits.push(commit);
     await Promise.all([GameLoader.bundle(effects,props,defer),GameLoader.bundle(cast,files,defer)]);
@@ -573,5 +613,5 @@ function makeSlideScene(canvas){
     canvas.height=Math.round(canvas.clientHeight*ratio);
     aspect=Math.max(.76,Math.min(1.13,1672*canvas.height/(845*canvas.width)))
   }
-  return {ready,prepare,resize,draw,orderAt}
+  return {ready,prepare,aim,upcoming,resize,draw,orderAt}
 }

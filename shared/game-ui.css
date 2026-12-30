@@ -1,5 +1,6 @@
 /* Панель над полем и окна всех игр используют палитру главного меню. */
 :root{--nav-height:calc(clamp(52px,7dvh,68px) + env(safe-area-inset-top));--field-height:calc(100dvh - var(--nav-height))}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.with-nav{padding-top:var(--nav-height);box-sizing:border-box}
 #gameNav{
   width:100%;height:var(--nav-height);background:linear-gradient(#1b100f,#100a0a);

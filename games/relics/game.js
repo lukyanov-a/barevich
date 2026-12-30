@@ -124,13 +124,15 @@ document.addEventListener('keydown',e=>{
   else if(e.code==='Escape'&&!state.end){e.preventDefault();overlay('pause')}
   else if(e.code==='KeyZ')undo()
 });
-scene.onpointerdown=e=>{
-  if(!e.isPrimary||e.button!==0||mode)return;
-  scene.setPointerCapture(e.pointerId);
+const field=document.querySelector('main');
+field.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||mode||!enabled||state.end)return;
+  if(e.target!==scene&&e.target!==field)return;
+  field.setPointerCapture(e.pointerId);
   pointer={id:e.pointerId,x:e.clientX,y:e.clientY}
 };
-scene.onpointercancel=()=>{pointer=null};
-scene.onpointerup=e=>{
+field.onpointercancel=e=>{if(pointer?.id===e.pointerId)pointer=null};
+field.onpointerup=e=>{
   if(!pointer||e.pointerId!==pointer.id)return;
   const x=e.clientX-pointer.x,y=e.clientY-pointer.y;pointer=null;
   if(Math.max(Math.abs(x),Math.abs(y))<18)return;

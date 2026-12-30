@@ -3,7 +3,6 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--ink);color:var(--cream);font:600 16px "Trebuchet MS",Arial,sans-serif}
 main{width:100%;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-#brief{display:flex;align-items:center}
 h1,h2,b,strong{font:400 1em var(--display);margin:0}
 h1{font-size:clamp(22px,2.1vw,42px);line-height:1;text-transform:uppercase;transform:skewX(-6deg)}
 h1 span,#beer{color:var(--gold)}
@@ -24,19 +23,22 @@ button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:1px}
 #guest{position:absolute;pointer-events:none;transform:translate(-50%,-100%);width:max-content;max-width:min(10em,44vw);min-width:7em;background:#201111f2;border:1px solid #c08047;border-radius:13px;font-size:clamp(14px,1.42vw,30px);box-shadow:0 4px 12px #16090988;text-align:center;padding:.6em 1em;line-height:1.2}
 #guest strong{display:block;color:#bfff74;font-size:1.7em;line-height:1.2}
 #guest::after{content:'';position:absolute;bottom:-8px;left:calc(50% - 8px);width:14px;height:14px;background:#201111;border:solid #c08047;border-width:0 0 1px 1px;transform:rotate(-45deg)}
-#controls{display:grid;align-items:center;grid-template-columns:1fr minmax(0,1.7fr) 1fr;gap:2vw;padding:clamp(14px,2.5dvh,40px) 3vw;background:linear-gradient(#361b13,#1a0d0a 85%);border-top:1px solid #a85824;font-size:clamp(14px,1.1vw,23px)}
-#brief{gap:.6em}
+/* Оставляем место для комментария над краном и репликой гостя. */
+header #gameNav{height:auto;padding-bottom:5px}
+#match #round.hit{color:#bcf783;border-color:#96c34d}
+#controls{
+  display:grid;align-items:center;grid-template-columns:min(24vw,360px) minmax(0,1fr) min(24vw,360px);
+  gap:1.5vw;padding:clamp(14px,2.5dvh,40px) max(2vw,env(safe-area-inset-left),env(safe-area-inset-right));
+  background:linear-gradient(#361b13,#1a0d0a 85%);border-top:1px solid #a85824;font-size:clamp(14px,1.1vw,23px)
+}
+#brief{display:flex;align-items:center;justify-content:center;text-align:center;gap:.6em}
 #sample{width:4em;flex:none;pointer-events:none}
-#vessel{display:block;color:#ffdda2;font-size:.95em}
-#beer,#left{font-size:1.67em}
-#hint,#feedback{font-weight:500;line-height:1.28;color:#ead0b7;margin-top:.25em;text-wrap:pretty}
-#reading{text-align:right}
-/* При смене подсказки посуда должна оставаться на месте. */
-#feedback{min-height:2.56em}
-#feedback.hit,#feedback em{color:#bcf783}
-#feedback em{display:block;font-style:normal}
-#buttons{display:grid;grid-template-columns:1.85fr 1fr;gap:1vw}
-#buttons button,#next{min-height:max(2.65em,clamp(52px,7.3dvh,90px));font-size:clamp(16px,1.32vw,26px);padding:0 .6em;border-radius:12px}
+#vessel{color:#ffdda2;font-size:.95em}
+#vessel:not(:empty)::before{content:'· '}
+#beer{font-size:1.67em}
+#hint{font-weight:500;line-height:1.28;color:#ead0b7;margin-top:.25em;text-wrap:balance}
+#controls button{min-height:max(2.65em,clamp(52px,7.3dvh,90px));font-size:clamp(16px,1.32vw,26px);padding:0 .4em;border-radius:12px}
+#pourHint{display:block;font-size:.8em;font-weight:500}
 #pour[aria-pressed=true]{background:linear-gradient(#ffb63d,#e27b0f);transform:translateY(2px);box-shadow:inset 0 3px 6px #61290b99}
 #serve:enabled{color:#caff80;border-color:#96c34d;background:linear-gradient(#3e542c,#20381c)}
 #close{width:100%}
@@ -61,21 +63,15 @@ h2{font-size:1.55em;color:var(--gold)}
 @media(max-width:980px){
   #gameNav #book svg{display:block}
   #gameNav #book span{display:none}
-  #controls{gap:1.4vw;padding-inline:2vw}
   #sample{width:3.2em}
 }
 @media(max-width:760px),(max-aspect-ratio:11/10){
   h1{font-size:clamp(16px,4.5vw,26px)}
   #back,#help{min-width:38px;min-height:38px}
-  #buttons,#next{grid-row:2;grid-column:1/-1}
-  #buttons{gap:2vw}
-  #controls{grid-template-columns:1fr 1.1fr;gap:10px;padding:11px 3vw max(16px,env(safe-area-inset-bottom))}
   #brief{gap:.25em}
-  #sample{width:clamp(29px,9vw,54px)}
+  #sample{display:none}
   #vessel{font-size:.87em}
-  #beer,#left{font-size:clamp(18px,4.8vw,25px)}
-  #buttons button,#next{font-size:clamp(14px,3.8vw,19px);min-height:clamp(48px,7.5dvh,74px)}
-  #hint,#feedback{font-size:clamp(12px,3.15vw,17px)}
+  #beer{font-size:20px}
 }
 @media(max-width:405px){
   #help,#back{min-width:34px}
@@ -86,12 +82,11 @@ h2{font-size:1.55em;color:var(--gold)}
   h1{font-size:17px}
   #back,#help{min-width:34px;min-height:34px;font-size:12px;padding:0 7px}
   #back{font-size:28px}#help{font-size:18px}
-  #controls{grid-template-columns:1fr 1.85fr 1fr;padding:7px 2vw 10px;gap:1vw}
-  #buttons,#next{grid-area:auto;gap:1.2vw}
-  #buttons button,#next{min-height:44px;font-size:13px;padding:3px 6px}
+  #controls{padding-block:7px max(10px,env(safe-area-inset-bottom))}
+  #controls button{min-height:44px;font-size:clamp(13px,2.5vw,16px);padding:3px}
   #sample{display:none}
-  #beer,#left{font-size:16px}
-  #hint,#feedback{font-size:12px;margin:0}
+  #beer{font-size:17px}
+  #hint{font-size:12px;margin:0}
   #guest{font-size:clamp(11px,3dvh,15px);padding:.3em .7em;min-width:5em;border-radius:9px}
   #guest strong{font-size:1.45em}
 }

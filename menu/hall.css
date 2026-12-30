@@ -50,6 +50,21 @@ main:has(#hall:not([hidden])){width:100%;height:100dvh;background:#100b0b}
   background:none;border:0;border-radius:50%;color:var(--paper);font-size:clamp(17px,2.6dvh,24px)
 }
 #hall .utilities button:hover,#hall .utilities button:focus-visible{color:var(--amber)}
+#bell.subscribed svg{fill:var(--amber);stroke:var(--amber)}
+#hall .utilities #install{display:flex;justify-content:center;align-items:center;color:var(--amber)}
+#install span{font-size:15px;margin:0 12px 0 6px}
+#hall #offline span{font-size:13px;font-weight:bold;color:var(--amber)}
+#offline:not(.ready) .done,#offline:not(.disconnected) .lost,#offline.disconnected .done,
+#offline.loading svg,#offline:not(.loading) span{display:none}
+#hall .utilities #offline.ready{color:#c0ed82}
+#hall .utilities #offline.disconnected{color:#ffbd39}
+@media(max-width:900px){#install span{display:none}}
+@media(min-width:901px){#hall .utilities #install{padding-left:16px}}
+@media(max-width:510px){#brand svg{display:none}}
+@media(max-width:450px){#hall #brand{display:none}}
+@media(orientation:landscape) and (max-width:400px){
+  #brand svg{display:none}
+}
 #hall #profile{
   bottom:max(var(--edge),env(safe-area-inset-bottom));right:var(--right);padding:0;
   border:0;background:#764121;border-radius:50%;box-shadow:0 0 0 3px #1a0b09,0 3px 14px #000b

@@ -56,7 +56,7 @@ function chooseOrder(i){
   if(!Slide.select(state,i))return;
   side=0;
   state.feedback='';
-  meter(0);hud();hint();draw();save()
+  meter(0);hud();hint();draw();save();scene.aim(state,reduced.matches)
 }
 function draw(){
   if(preparing||motion?.instant)return;
@@ -75,18 +75,25 @@ function panel(){
 }
 function finish(){
   motion=null;side=0;meter(0);hud();draw();
+  scene.aim(state,reduced.matches);
   if(state.end)panel();else hint()
 }
 // Пока догружается редкая поза, время броска и смены гостей стоит.
 function prepareScene(begin){
   preparing=true;
-  return GameLoader.transition(()=>scene.prepare(state,motion??undefined),()=>{
+  return GameLoader.during(()=>scene.prepare(state,motion??undefined),()=>{
     preparing=false;
     last=null;
     begin()
-  })
+  },()=>prepareScene(begin))
 }
 function startAnimation(){
+  if(state.pending&&!motion.instant){
+    // Определяем следующую рассадку один раз. До конца броска рисуем прежнюю.
+    motion.next=structuredClone(state);
+    motion.arrivals=Slide.settle(motion.next);
+    scene.upcoming(motion.next,motion.arrivals)
+  }
   if(!paused)frame=requestAnimationFrame(animate)
 }
 function animate(now){
@@ -114,9 +121,13 @@ function animate(now){
     }
     const limit=shot.waitPenalty!=null?2.85:shot.kind==='hit'?1.85:shot.kind==='break'?2.22:2.5;
     if(motion.t>=limit){
-      state.previous=shot.force;
       const absent=state.waiterAway>0;
-      const changes=Slide.settle(state);
+      const changes=motion.arrivals??Slide.settle(state);
+      if(motion.next){
+        motion.next.feedback=state.feedback;
+        state=motion.next
+      }
+      state.previous=shot.force;
       // При промахе официант уже вернулся за стаканом в ходе подачи.
       const trip=!absent&&state.waiterAway?'out':absent&&!state.waiterAway&&shot.kind==='hit'?'in':null;
       save();
@@ -166,6 +177,7 @@ function callWaiter(){
 $('call').onclick=callWaiter;
 function showPush(value){
   meter(value);
+  if(force)scene.aim(state,reduced.matches,force,side);
   const {center,radius}=Slide.band(state);
   const action=!value?'Толкни вверх':value<center-radius?'Сильнее':
     value>center+radius?'Слабее':'Отпускай!';
@@ -230,6 +242,7 @@ window.addEventListener('keydown',e=>{
   if(!['ArrowUp','ArrowDown'].includes(e.code))return;
   e.preventDefault();
   meter(Math.min(100,Math.max(0,force+(e.code==='ArrowUp'?2:-2))));
+  scene.aim(state,reduced.matches,force,side);
   GameUI.prompt('Пробел — подать');draw()
 });
 function init(next){
@@ -237,7 +250,7 @@ function init(next){
   state=next;
   save();scene.resize();GameUI.sync();hud();meter(0);hint();
   if(state.pending)return play();
-  draw()
+  draw();scene.aim(state,reduced.matches)
 }
 let prepared;
 async function prepareHero(hero,stage){

@@ -2,13 +2,18 @@
 body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#160a09;overflow:hidden}
 body:before{content:'';position:fixed;inset:-45px;background:url(../../assets/coaster/Стол.webp) center/cover;filter:blur(20px) brightness(.35)}
 main{
-  position:relative;display:grid;place-items:center;width:100vw;height:var(--field-height);
-  background:url(../../assets/coaster/Стол.webp) center/contain no-repeat;cursor:crosshair;user-select:none;touch-action:none
+  position:relative;display:flex;justify-content:center;align-items:end;overflow:clip;
+  width:100vw;height:var(--field-height);cursor:crosshair;user-select:none;touch-action:none
 }
-canvas{display:block;width:min(100vw,calc(var(--field-height)*1672/941));height:auto}
+/* Передний борт заканчивается на строке 728 фона. Оставляем место для игроков по бокам и сверху. */
+canvas{
+  flex:none;width:min(100vw,var(--field-height) * 1672/540);height:auto;
+  background:url(../../assets/coaster/Стол.webp) center top/100% auto no-repeat;
+  mask-image:linear-gradient(transparent,#000 15%)
+}
 /* Отсчёт над столом оставляет поле свободным для жестов. */
 #countdown{
-  position:absolute;top:32%;left:50%;translate:-50% -50%;pointer-events:none;user-select:none;
+  position:absolute;z-index:1;top:32%;left:50%;translate:-50% -50%;pointer-events:none;user-select:none;
   font:400 clamp(44px,12vmin,112px)/1 Impact,"Arial Narrow",sans-serif;
   text-align:center;color:#fff4bb;text-shadow:0 .04em #8c3709,0 .08em .06em #1d0703;
   background:radial-gradient(circle at 50% 30%,#994010,#391209 67%);

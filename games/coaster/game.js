@@ -247,7 +247,7 @@ function track(e){
   if(!g||g.id!==e.pointerId||dialog.open||state.end)return;
   const dx=e.clientX-g.x,dy=e.clientY-g.y;
   if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>=8)g.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
-  // На телефоне палец может лежать под столом и не закрывать биту.
+  // Палец можно вести в стороне от биты, чтобы не закрывать её.
   if(g.used&&Math.abs(dy)>=8)g.axis='y';
   if(e.pointerType!=='mouse'&&g.axis==='y'){
     const range=Math.max(140,canvas.clientHeight*.3);

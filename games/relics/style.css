@@ -3,8 +3,12 @@ body{margin:0;height:100dvh;background:#140807;display:grid;place-items:center;o
 body::before{content:"";position:fixed;inset:-10%;background:center/cover url(../../assets/relics/bar.webp);filter:blur(32px) brightness(.32);z-index:-1}
 main{width:min(100vw,calc(var(--field-height)*1672/941));aspect-ratio:1672/941;position:relative;box-shadow:0 0 42px #120404;container-type:inline-size}
 canvas{display:block;width:100%;touch-action:none}
-#scene{cursor:grab}
-#scene:active{cursor:grabbing}
+main.bar-sides{
+  --side:calc((100vw - 100%)/2);--offset:calc(-1*var(--side));
+  touch-action:none;cursor:grab
+}
+main.bar-sides::before,main.bar-sides::after{pointer-events:auto}
+main.bar-sides:active{cursor:grabbing}
 #gameNav .speaking{display:none}
 button,a{cursor:pointer;display:grid;place-items:center;width:clamp(36px,4cqw,76px);aspect-ratio:1;border:2px solid #ea9c39;border-radius:26%;background:linear-gradient(#643319,#2a100a 70%);box-shadow:inset 0 0 0 2px #331309,0 3px 0 #461f0c,0 5px 8px #150301b0;color:#ffe3a3;touch-action:manipulation;padding:0;transition:filter .12s,transform .12s}
 button:hover,a:hover{filter:brightness(1.3)}
@@ -24,7 +28,7 @@ svg{width:60%;height:60%}
 #prize:hover{box-shadow:inset 0 -7px 12px -8px #ffcf52}
 dialog{background:linear-gradient(#3d180b,#1a0909);border:3px solid #d79a45;border-radius:22px;width:min(78vw,115dvh,950px);padding:2%;box-shadow:inset 0 0 0 4px #662d10,0 20px 85px #000b}
 dialog::backdrop{background:#110505c9;backdrop-filter:blur(4px)}
-#announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#announcement{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-aspect-ratio:1/1){
   main{width:min(100vw,calc((var(--field-height) - 54px)*.92));overflow:hidden;aspect-ratio:auto;box-shadow:none}
   #scene{width:192%;margin-left:-52.5%;margin-top:54px}

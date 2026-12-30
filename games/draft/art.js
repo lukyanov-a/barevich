@@ -34,13 +34,22 @@ const BarArt=(()=>{
   }
   const pictures={};
   const visitorArt={};
-  function loadGuest(s,stage){
+  function guestFiles(s){
     const name=guestNames[guestId(s)];
-    return GameLoader.bundle(visitorArt,{
+    return {
       idle:GuestSprites.url(GuestSprites.key(name,'idle')),
       moods:GuestSprites.url(GuestSprites.key(name,'moods')),
       wow:GuestSprites.url(GuestSprites.key(name,'wow'))
-    },stage)
+    }
+  }
+  function loadGuest(s,stage){
+    return GameLoader.bundle(visitorArt,guestFiles(s),stage)
+  }
+  function nextGuest(s){
+    const index=s.index+1,last=s.orders.length-1;
+    if(index>last)return;
+    const next={hero:s.hero,index,critic:index===last};
+    if(guestId(next)!==guestId(s))GameLoader.prefetch(Object.values(guestFiles(next)))
   }
   async function load(s){
     await Promise.all([loadGuest(s),...['lever','pulling','pulled','grip','fridges','tapProp'].map(async name=>{
@@ -381,5 +390,5 @@ const BarArt=(()=>{
     drawGlass(preview,beer,71,21,0);
     preview.restore();
   }
-  return {draw,load,loadGuest,guestId,resize,sample,portrait};
+  return {draw,load,loadGuest,nextGuest,guestId,resize,sample,portrait};
 })();

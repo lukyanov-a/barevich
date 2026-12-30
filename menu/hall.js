@@ -32,6 +32,10 @@ let selection=0;
 const selectionKey=Club.key('barevich.cover');
 try{selection=Math.max(0,Catalog.findIndex(({id})=>id===sessionStorage.getItem(selectionKey)))}catch{}
 function launch(){
+  if(location.protocol!=='file:'&&!navigator.onLine&&!navigator.serviceWorker?.controller){
+    if(!el('offline').hidden)el('offline').click();
+    return
+  }
   const {id}=Catalog[selection];
   try{sessionStorage.setItem(selectionKey,id)}catch{}
   location.href='games/'+id+'/index.html'
@@ -108,6 +112,27 @@ function awards(p){
     hints.filter(([name])=>!p.badges[name]).map(([name,desc])=>row('☆ '+name,desc)).join('')+
     '<h2>Личные рекорды</h2>'+Catalog.map(({id,name})=>row(name,'Победы '+(p.wins[id]||0)+' / '+(p.attempts[id]||0),p.best[id]||'—')).join('')
 }
+const intro=el('introMusic');
+const introGestures=['pointerup','click','keydown'];
+async function playIntro(event){
+  if(!el('gameLoader').hidden||!intro.paused||intro.ended)return;
+  if(event&&el('audio').contains(event.target))return;
+  const p=Club.load();
+  if(!p.sound||p.introPlayed)return;
+  try{
+    await intro.play()
+  }catch(error){
+    // Браузер может разрешить звук только после действия игрока.
+    if(error.name==='NotAllowedError'){
+      for(const type of introGestures)window.addEventListener(type,playIntro,true)
+    }
+    return
+  }
+  for(const type of introGestures)window.removeEventListener(type,playIntro,true);
+  const current=Club.load();
+  current.introPlayed=true;
+  Club.save(current)
+}
 function updateAudio(p){
   el('audio').innerHTML=GameUI.icon(p.sound?'sound':'muted');
   el('audio').setAttribute('aria-pressed',String(p.sound));
@@ -116,7 +141,14 @@ function updateAudio(p){
 el('profile').onclick=roster;
 const fullscreen=GameUI.fullscreenButton();
 if(fullscreen)el('audio').after(fullscreen);
-el('audio').onclick=()=>{const p=Club.load();p.sound=!p.sound;Club.save(p);sound('click');updateAudio(p)};
+el('audio').onclick=()=>{
+  const p=Club.load();
+  p.sound=!p.sound;
+  Club.save(p);
+  updateAudio(p);
+  if(p.sound){playIntro();sound('click')}
+  else intro.pause()
+};
 const preview=el('feature');
 GameUI.swipe(preview,{
   accept:e=>!e.target.closest('button'),
@@ -152,7 +184,8 @@ updateAudio(player);
 el('list').insertAdjacentHTML('afterbegin',listing(player));
 el('feature').innerHTML=feature(player);
 GameUI.bindShelf(el('list').querySelector('.covers'));
-GameLoader.run(Promise.all([
+const menuReady=GameLoader.run(Promise.all([
   ...Array.from(el('list').querySelectorAll('img'),GameLoader.decode),
   GameLoader.panel(el('feature').querySelector('.artwork'))
 ]));
+menuReady.then(playIntro);

@@ -23,7 +23,8 @@ function showOrder(next){
   ready=false;
   cancelAnimationFrame(frame);
   modal.close();
-  return GameLoader.transition(()=>BarArt.loadGuest(next),()=>{
+  return GameLoader.during(()=>BarArt.loadGuest(next),()=>{
+    GameLoader.prefetch([]);
     state=next;ready=true;GameUI.sync();redraw()
   },()=>{ready=true;showOrder(next)})
 }
@@ -144,6 +145,7 @@ function begin(id){
   if(!ready||modal.open)return false;
   const now=performance.now(),from=handlePosition(now);
   if(!Draft.begin(state))return false;
+  if(state.pulls===1)BarArt.nextGuest(state);
   source=id;openedAt=now;lever=from;
   cancelAnimationFrame(frame);render();paint();
   return true;
@@ -162,27 +164,29 @@ function stop(id=source,cancel=false){
   if(state.result)BarArt.resize();
   paint();
 }
+function comment(message,hit){
+  const combo=state.combo;
+  const streak=combo>1?' · Серия '+combo+' ×'+Math.min(3,.5+combo*.5).toLocaleString('ru'):'';
+  GameUI.prompt(message+streak);
+  by('round').classList.toggle('hit',hit);
+}
 function meter(){
   const s=state,level=Draft.finalLevel(s),delta=s.target-level;
-  const caption='К подаче '+level+'%';
-  if(by('left').textContent!==caption)by('left').textContent=caption;
-  by('feedback').classList.toggle('hit',Math.abs(delta)<=2);
+  const hit=Math.abs(delta)<=2;
   const message=!s.liquid?'Зажми кран. Отпусти у метки.':
-    Math.abs(delta)<=2?(s.open?'Отпускай!':'Точно по метке. Подавай!'):
+    hit?(s.open?'Отпускай!':'Точно по метке. Подавай!'):
     delta<0?'Выше метки на '+(-delta)+'%':
     s.open&&s.liquid+s.foam>94?'Осторожно, пена у края!':
     'До метки '+delta+'%';
-  if(by('feedback').textContent!==message)by('feedback').textContent=message;
+  comment('К подаче '+level+'% · '+message,hit);
 }
 function render(){
   const s=state,r=s.result,beer=Draft.beers[s.beer],guest=BarArt.guestId(s);
-  const multiplier=s.combo>1?' · ×'+Math.min(3,.5+s.combo*.5).toLocaleString('ru'):'';
   GameUI.score({
     player:Scoreboard.lives(s.lives,Draft.maxLives(s.extra)),
     score:s.score,caption:'До '+s.goal,
     target:{name:s.extra?'Сложная':'Заказ',detail:(s.index+1)+' / '+s.orders.length,
-      icon:'beer',label:'Заказ',value:s.index+1,max:s.orders.length},
-    note:multiplier?'Серия '+s.combo+multiplier:''
+      icon:'beer',label:'Заказ',value:s.index+1,max:s.orders.length}
   });
   const name=s.critic?'★ Критик':['Динарыч','Серёжа','Лена','Герман','Виталя'][guest];
   const bubble=by('guest'),msg=r?guestLine(r,guest):'';
@@ -201,28 +205,27 @@ function render(){
   const left=Draft.refillsLeft(s);
   document.querySelector('#scene canvas').setAttribute('aria-label',r?name+' — '+msg:'Зажми кран. Заказ «'+beer.name+'» · '+beer.glass+' · '+s.target+'%');
   by('hint').textContent=beer.hint;
-  by('buttons').hidden=!!r;by('next').hidden=!r;
-  const feedback=by('feedback');
+  const serving=!r&&(s.open||s.liquid>0);
+  by('serve').hidden=!serving;
+  by('serve').disabled=s.open;
+  by('next').hidden=serving;
+  by('next').disabled=!r||autoNext();
+  by('next').textContent=s.over?'Ещё раз':'Следующий';
   const pour=by('pour');
   pour.disabled=!!r;
   pour.setAttribute('aria-pressed',String(s.open));
-  pour.textContent=s.open?(left?'Отпусти, чтобы закрыть':'Отпусти, чтобы подать'):
-    s.liquid?'Долить · осталось '+left:'Зажми, чтобы налить';
-  pour.setAttribute('aria-label',pour.textContent);
-  by('serve').disabled=s.open||!s.liquid;
+  by('pourHint').textContent=r?'':s.open?(left?'Отпусти у метки':'Отпусти для подачи'):
+    s.liquid?'Долить ещё ×'+left:'Зажми кнопку';
   if(!r){meter();return}
-  feedback.classList.toggle('hit',r.rank===3);
+  const verdict=r.spill?'Через край':r.rank===3?'Идеально!':(r.delta<0?'Недолив ':'Перелив ')+Math.abs(r.delta)+'%';
   const reward=r.rank?'+'+r.points+' очков':'−1 жизнь';
-  feedback.textContent=reward;
   const prizes=[];
   if(r.rank>=2)prizes.push(Album.checkin(s.beer));
   if(s.critic&&r.rank===3)prizes.push(Album.award('critic'));
-  if(prizes.some(Boolean)){
-    const em=document.createElement('em');em.textContent=prizes.filter(Boolean).join(' · ');feedback.append(em);
-  }
-  by('left').textContent=r.spill?'Через край':r.rank===3?'Идеально!':(r.delta<0?'Недолив ':'Перелив ')+Math.abs(r.delta)+'%';
+  comment([verdict,reward,...prizes].filter(Boolean).join(' · '),r.rank===3);
   by('hint').textContent='Заказ '+s.target+'% · '+(r.spill?'Пена вышла за край':'Итог '+r.level+'%');
   if(s.over){
+    GameLoader.prefetch([]);
     Club.legacy(s,'draft',s.won,s.score,s.hero);
     by('vessel').textContent='';
     by('beer').textContent=s.won?'Смена закрыта!':s.lives?'Мало очков':'Смена сорвана';
@@ -230,13 +233,11 @@ function render(){
     by('hint').textContent='Идеально '+s.perfect+' из '+(s.index+1)+' · Счёт '+s.score+' · Рекорд '+best;
     popup(by('beer').textContent,GameUI.result({score:s.score,record:best,
       stats:[['Идеально',s.perfect+' из '+(s.index+1)],['Заказ',s.target+'%']],
-      note:by('left').textContent+' · '+reward})+
+      note:verdict+' · '+reward})+
       '<div class="verdict"><canvas width="336" height="270" aria-hidden="true"></canvas>'+
       '<div><b>'+name+'</b><br>'+msg+'</div></div>','result');
     BarArt.portrait(by('body').querySelector('canvas'),s);
   }
-  by('next').disabled=autoNext();
-  by('next').textContent=s.over?'Ещё раз':autoNext()?'Следующий заказ…':'Следующий заказ  →';
 }
 function submit(){
   if(!ready||modal.open||state.open)return;
