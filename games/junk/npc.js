@@ -1,19 +1,16 @@
 'use strict';
 const RoadNPC=(()=>{
   const images={};
+  const paths={
+    gopnik:'characters/Гопник/Движение',stink:'characters/Вонючка/Движение',
+    squat:'characters/Гопник/На-корточках',lying:'characters/Вонючка/Лёжа'
+  };
   async function load(){
-    const paths={
-      gopnik:'Гопник/Движение',stink:'Вонючка/Движение',
-      squat:'Гопник/На-корточках',lying:'Вонючка/Лёжа'
-    };
-    await Promise.all(Object.entries(paths).map(async([key,path])=>{
-      const img=images[key]=new Image();
-      img.src=Characters.url(path);await GameLoader.decode(img)
-    }))
+    await Promise.all(Object.entries(paths).map(([key,path])=>GameLoader.image(images,key,Compact.url(path))))
   }
   function draw(g,key,x,y,lane,height,step,flip){
     const img=images[key];
-    let left=0,w=img.width,h=img.height;
+    let [w,h]=Compact.sizes[paths[key]],left=0;
     if(key==='gopnik'||key==='stink'){
       const pose=[0,1,2,1][Math.floor(step/(key==='gopnik'?16:35))%4];
       w=key==='gopnik'?600:724;
@@ -22,11 +19,11 @@ const RoadNPC=(()=>{
     const scale=Math.min(lane*.98/w,height*(key==='gopnik'?1:.83)/h);
     g.save();g.translate(x,y);
     if(flip)g.scale(-1,1);
-    g.drawImage(img,left,0,w,h,-w*scale/2,-h*scale,w*scale,h*scale);
+    g.drawImage(img,...Compact.rect(paths[key],left,0,w,h),-w*scale/2,-h*scale,w*scale,h*scale);
     if(flip&&key==='squat'){
       // Повернули Гопника к центру. Надпись «Жигулёвское» оставляем читаемой.
       g.scale(-1,1);
-      g.drawImage(img,489,977,186,73,(w/2-675)*scale,(977-h)*scale,186*scale,73*scale)
+      g.drawImage(img,...Compact.rect(paths[key],489,977,186,73),(w/2-675)*scale,(977-h)*scale,186*scale,73*scale)
     }
     g.restore()
   }

@@ -18,11 +18,17 @@ function popup(title,body,kind){
   by('heading').tabIndex=-1;by('heading').focus({preventScroll:true})
 }
 function resume(){modal.close()}
-function start(hero,extra=false){
-  state=Draft.start(hero,extra);
-  modal.close();GameUI.sync();redraw();
+function showOrder(next){
+  if(!ready)return;
+  ready=false;
+  cancelAnimationFrame(frame);
+  modal.close();
+  return GameLoader.transition(()=>BarArt.loadGuest(next),()=>{
+    state=next;ready=true;GameUI.sync();redraw()
+  },()=>{ready=true;showOrder(next)})
 }
-function restart(){start(Club.load().hero,state.extra)}
+function start(hero,extra=false){return showOrder(Draft.start(hero,extra))}
+function restart(){return start(Club.load().hero,state.extra)}
 function pause(){
   stop();
   if(state.over)return;
@@ -236,7 +242,7 @@ function submit(){
   if(!ready||modal.open||state.open)return;
   if(state.result){
     if(state.over)start(state.hero,state.extra);
-    else{Draft.next(state);redraw()}
+    else{const next={...state};Draft.next(next);showOrder(next)}
   }else if(Draft.serve(state))redraw();
 }
 for(const area of [by('pour'),document.querySelector('#scene canvas')]){
@@ -259,7 +265,7 @@ GameUI.swipe(by('scene'),{
 });
 by('serve').onclick=by('next').onclick=submit;
 document.addEventListener('keydown',e=>{
-  if(modal.open||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(!ready||modal.open||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)begin('key');return}
   if(e.repeat)return;
   if(e.key==='Escape'){e.preventDefault();pause();return}
@@ -282,12 +288,12 @@ GameUI.mount({
 by('gameNav').append(by('book'));
 modal.oncancel=e=>{if(state.over)e.preventDefault()};
 modal.onclose=()=>{if(autoNext())submit()};
-GameLoader.run(BarArt.load(),()=>{
+GameLoader.run(BarArt.load(state),()=>{
   render();
   BarArt.resize();
   new ResizeObserver(()=>{
     // Меняем только кадр. Повторный render() на итогах затронул бы награды.
-    BarArt.resize();cancelAnimationFrame(frame);paint()
+    if(ready){BarArt.resize();cancelAnimationFrame(frame);paint()}
   }).observe(by('scene'));
   ready=true;GameUI.sync();by('pour').disabled=false;
   paint();if(location.hash==='#album')album()

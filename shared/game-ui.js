@@ -10,14 +10,26 @@ const GameUI=(()=>{
     for(const [name,...bounds] of frames)reactions.set(name,{image,bounds});
     return GameLoader.decode(image)
   }
-  let heroesReady;
-  function loadReactions(){
-    return heroesReady??=Promise.allSettled([sheetArt('Группы/Удивление',[
+  const heroFrames=[
       ['Вова',8,18,444,418,234,130],['Динарыч',449,14,887,418,664,130],
       ['Серёжа',891,20,1326,418,1106,132],['Виталя',1330,19,1771,418,1537,132],
       ['Лена',6,451,445,853,216,568],['Герман',448,457,887,853,652,573],
       ['Толя',892,452,1326,852,1095,568],['Баревич',1330,458,1773,853,1530,575]
-    ])])
+  ];
+  const reactionUrl=name=>new URL('../assets/guests/'+name+'/wow.webp',root);
+  let heroesReady;
+  function loadReactions(){
+    return heroesReady??=Promise.allSettled([sheetArt('Группы/Удивление',heroFrames)])
+  }
+  // Для одной реакции на табло достаточно портрета текущего игрока.
+  async function singleReaction(name){
+    const bounds=heroFrames.find(row=>row[0]===name);
+    if(!bounds)return;
+    const [,left,top,right,bottom,x,y]=bounds;
+    const image=new Image();
+    image.src=reactionUrl(name);
+    try{await GameLoader.decode(image)}catch{return}
+    return {image,bounds:[0,0,right-left,bottom-top,x-left,y-top]}
   }
   function loadGuestReactions(){
     return Promise.allSettled([sheetArt('Гости/Удивление',[
@@ -46,14 +58,21 @@ const GameUI=(()=>{
     }
     return frame.sprite
   }
+  function releaseReactions(){
+    for(const [name,frame] of reactions){
+      if(frame.sprite)GameLoader.releaseCanvas(frame.sprite);
+      frame.sprite=null;
+      // Общий лист героев нужен для реакций на табло во время игры.
+      if(!Club.heroes.includes(name))reactions.delete(name)
+    }
+  }
   let reactionTimer;
   const face=document.createElement('i');
   face.className='surprise-face';face.setAttribute('aria-hidden','true');
   async function surprise(i=game.hero(),parent=bar.querySelector('#hero .face')){
     const name=(names||Club.heroes)[i];
-    if(!reactions.get(name)?.image.naturalWidth)await loadReactions();
+    const frame=reactions.get(name)??await singleReaction(name);
     if(!parent?.isConnected||parent.querySelector('.portrait')?.dataset.name!==name)return;
-    const frame=reactions.get(name);
     if(!frame?.image.naturalWidth)return;
     const {image,bounds:[,top,,bottom,cx,cy]}=frame;
     const size=(bottom-top)*.62,w=image.naturalWidth,h=image.naturalHeight;
@@ -62,7 +81,7 @@ const GameUI=(()=>{
     face.style.backgroundPosition=100*(cx-size/2)/(w-size)+'% '+100*(cy-size/2)/(h-size)+'%';
     parent.prepend(face);
     clearTimeout(reactionTimer);
-    reactionTimer=setTimeout(()=>face.remove(),1450)
+    reactionTimer=setTimeout(()=>{face.remove();face.style.removeProperty('background-image')},1450)
   }
   const icons={
     trophy:'M6 3h12v5a6 7 0 0 1-12 0Z M6 5H2q0 7 6 7 M18 5h4q0 7-6 7 M12 15v5 M7 21h10',
@@ -155,6 +174,12 @@ const GameUI=(()=>{
     menu=GameMenu.create(game,card,{choose,settings,restart,help:()=>help(),exit:leave,cancelGesture:()=>cancelGesture()});
     back.onclick=menu.open
     game.dialog.classList.add('game-panel');
+    const dialog=game.dialog.closest('dialog');
+    dialog.addEventListener('close',()=>{
+      if(dialog.open)return;
+      for(const canvas of dialog.querySelectorAll('canvas:not([id])'))GameLoader.releaseCanvas(canvas);
+      for(const stats of dialog.querySelectorAll('.result-stats'))stats.remove()
+    });
     sync()
   }
   // На листе дуэли 1536 × 1024 обычная поза первая, победная пятая.
@@ -236,6 +261,12 @@ const GameUI=(()=>{
   });
   function sync(){
     clearTimeout(reactionTimer);
+    face.remove();
+    face.style.removeProperty('background-image');
+    if(rivalGrid&&!game.home()){
+      GameLoader.clearPanel(rivalGrid);
+      rivalGrid=null
+    }
     lastLine='';
     quiet();
     title.setAttribute('aria-live','polite');
@@ -374,7 +405,8 @@ const GameUI=(()=>{
   });
   sheet.onclose=()=>{
     if(sheet.open)return;
-    sheet.replaceChildren();
+    cancelGesture();
+    GameLoader.clearPanel(sheet);
     lineupKey=backAction=null
   };
   sheet.oncancel=e=>{e.preventDefault();backAction()};
@@ -515,11 +547,11 @@ const GameUI=(()=>{
     e.preventDefault();
     cards[index<0?0:(index+step+cards.length)%cards.length].focus()
   }
-  function prepareRival(i){
-    return Promise.all([GameLoader.preload(avatar(i)),game.prepareRival?.(i)])
+  function prepareRival(i,stage){
+    return Promise.all([GameLoader.preload(avatar(i)),game.prepareRival?.(i,stage)])
   }
-  function prepareHero(i){
-    return Promise.all([GameLoader.preload(avatar(i)),game?.prepareHero?.(i)])
+  function prepareHero(i,stage){
+    return Promise.all([GameLoader.preload(avatar(i)),game?.prepareHero?.(i,stage)])
   }
   function opponents(container,hero,begin,describe){
     rivalGrid=container;
@@ -589,6 +621,7 @@ const GameUI=(()=>{
     let start=null,dragged=false;
     node.style.touchAction=touchAction;
     function cancel(){
+      if(cancelGesture===cancel)cancelGesture=()=>{};
       if(start){start=null;end?.()}
     }
     node.addEventListener('pointerdown',e=>{
@@ -621,5 +654,5 @@ const GameUI=(()=>{
     },true)
   }
   window.addEventListener('blur',()=>cancelGesture());
-  return {mount,freezeForRotation,icon,fullscreenButton,result,help,score:data=>board.update(data),prompt:message=>board.prompt(message),pause:()=>menu.open(),settings,sync,say,aside,pick,actions,swipe,shelf,bindShelf,revealCover,roster,opponents,rivalFor,coasterPortrait,loadInterface,loadGuestReactions,get surpriseReady(){return loadReactions()},surprised,surprise}
+  return {mount,freezeForRotation,icon,fullscreenButton,result,help,score:data=>board.update(data),prompt:message=>board.prompt(message),pause:()=>menu.open(),settings,sync,say,aside,pick,actions,swipe,shelf,bindShelf,revealCover,roster,opponents,rivalFor,coasterPortrait,loadInterface,loadGuestReactions,reactionUrl,releaseReactions,get surpriseReady(){return loadReactions()},surprised,surprise}
 })();

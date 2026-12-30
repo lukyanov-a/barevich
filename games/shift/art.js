@@ -2,10 +2,11 @@
 const $ = id => document.getElementById(id);
 const art = {};
 const portraits = {'Баревич':'p0','Серёжа':'p1','Вова':'p2','Динарыч':'p4'};
-function preparePortraits(){
+function preparePortraits(hero){
   const sheet=$('cast4');
   const bounds={'Лена':[50,386],'Герман':[408,744],'Виталя':[772,1108],'Толя':[1141,1477]};
   for(const [name,[left,right]] of Object.entries(bounds)){
+    if(name!==hero)continue;
     const c=document.createElement('canvas');
     c.width=right-left;
     c.height=sheet.naturalHeight;
@@ -142,15 +143,31 @@ function cast() {
 const faceCrop={'Баревич':[0,.01],'Динарыч':[.043,.017],'Серёжа':[0,.028],'Вова':[.04,.02],
   'Виталя':[-.01,0,.27],'Лена':[.01,.017,.27],'Герман':[-.014,0,.27],'Толя':[-.022,0,.27]};
 let portraitVersion=0;
+function clearResult(){
+  portraitVersion++;
+  for(const [key,source] of Object.entries(art)){
+    if(source instanceof HTMLCanvasElement)GameLoader.releaseCanvas(source);
+    else source.removeAttribute('src');
+    delete art[key]
+  }
+  GameLoader.clearPanel($('copy'));
+  GameLoader.releaseCanvas($('resultHero'))
+}
 async function resultPortrait(hero,kind){
   const version=++portraitVersion;
-  const canvas=$('resultHero'), g=canvas.getContext('2d');
-  g.clearRect(0,0,canvas.width,canvas.height);
+  const canvas=$('resultHero');
+  canvas.width=canvas.height=240;
+  const g=canvas.getContext('2d');
   if(kind==='lost'){
     // У кадра «Недоволен» двойной масштаб. Оставляем место над макушкой.
-    const frame=guestArt[hero][1];
+    const key=GuestSprites.key(hero,'moods');
+    const images={};
+    await GameLoader.image(images,key,GuestSprites.url(key));
+    if(version!==portraitVersion)return;
+    const frame=preparePose(hero,images[key],1,GuestSprites.rect(key));
     const top=2*(anchorY-poses[hero][0]-5);
     g.drawImage(frame,(canvas.width-frame.width)/2,-top);
+    GameLoader.releaseCanvas(frame);
   }else{
     if(!art[hero]){
       const img=$(portraits[hero]||'cast4');
@@ -158,7 +175,7 @@ async function resultPortrait(hero,kind){
       await GameLoader.decode(img);
       if(version!==portraitVersion)return;
       if(portraits[hero])art[hero]=img;
-      else preparePortraits()
+      else {preparePortraits(hero);img.removeAttribute('src')}
     }
     const source=art[hero];
     const [dx,top,span=.32]=faceCrop[hero], size=source.height*span;

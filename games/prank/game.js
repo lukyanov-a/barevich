@@ -2,42 +2,37 @@
 const $=id=>document.getElementById(id);
 const dialog=document.querySelector('dialog'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let state,coins,sound,audio,frame,last,elapsed=0,loaded=false;
-const poses={away:0,side:1,caught:2,front:3,turn:4,walk:5,pour:7,polish:8,hit:10,shoulder:11,eyes:12};
+const poses={away:0,side:1,caught:2,front:3,walk:5,pour:7,polish:8,hit:10,shoulder:11,eyes:12};
 const names=Club.coaster.names;
 const annoys={peanut:'Арахис',tray:'Рикошет',combo:'Комбо',mug:'Круги',bell:'Звонок'};
 const choosing=()=>!$('lobby').hidden;
-const sheets=[],files=['Спиной','Боком','Поймал','За-стойкой','У-крана','Шаг-1','Шаг-2','Спиной-к-гостю','Стакан-1','Стакан-2','Попадание','Через-плечо','Взгляд-поверх-стакана'];
-async function loadRival(i){
+const sheets={};
+function loadRival(i,stage){
   if(i===undefined)return;
-  const separateTurn=i>=3&&i<=6;
-  await Promise.all(files.map((file,index)=>{
-    if(index===poses.turn&&!separateTurn)return;
-    if((index===poses.side||index===poses.away)&&separateTurn)return;
-    if(reduced.matches&&(index===poses.walk+1||index===poses.polish+1))return;
-    return GameLoader.image(sheets,index,Characters.url('Группы/За-стойкой/'+file))
-  }))
+  const key='prank/'+names[i],files={still:GameSprites.url(key)};
+  if(!reduced.matches)files.motion=GameSprites.url(key+'-шаг');
+  return GameLoader.bundle(sheets,files,stage)
 }
-reduced.addEventListener('change',()=>{
-  if(!reduced.matches&&loaded&&!choosing())loadRival(state.rival).catch(console.error)
+// Chrome может пропустить change, если игровой цикл читает matches у того же объекта.
+matchMedia(reduced.media).addEventListener('change',()=>{
+  if(loaded&&!choosing())GameLoader.change(loadRival,state.rival,draw)
 });
 function paint(canvas,i,index,flip=false){
-  // У Витали, Лены, Германа и Толи оба поворота на отдельном листе.
-  const turn=i>=3&&i<=6&&(index===poses.side||index===poses.away);
-  const g=canvas.getContext('2d'),image=sheets[turn?poses.turn:index],w=canvas.width;
+  const extra=GameSprites.motion.includes(index);
+  const image=extra?sheets.motion:sheets.still;
+  const g=canvas.getContext('2d'),w=canvas.width;
   g.clearRect(0,0,w,w);
-  if(!image.naturalWidth)return;
-  const col=turn?i-3:i%4,row=turn?Number(index===poses.away):Math.floor(i/4);
-  const width=image.naturalWidth/4;
+  if(!image?.naturalWidth)return;
+  const key='prank/'+names[i]+(extra?'-шаг':'');
+  const box=GameSprites.rect(key,(extra?GameSprites.motion:GameSprites.still).indexOf(index));
   g.save();
   if(flip){g.translate(w,0);g.scale(-1,1)}
-  const top=index>=poses.pour?row*445:row&&(turn||index>=poses.walk)?452:row*444;
-  const height=top===452?432:turn?445:439;
-  g.drawImage(image,Math.round(col*width),top,Math.floor(width),height,0,0,w,w);
-  if(flip&&i===3&&turn){
+  g.drawImage(image,...box,0,0,w,w);
+  if(flip&&i===3&&index===poses.side){
     // Возвращаем надписи на футболке Витали исходное направление.
     g.scale(w/443,w/445);
     g.translate(230,294);g.rotate(-.05);g.scale(-1,1);g.rotate(.05);
-    g.drawImage(image,174,278,112,32,-56,-16,112,32)
+    g.drawImage(image,box[0]+174,box[1]+278,112,32,-56,-16,112,32)
   }
   g.restore();
   // На шаге вправо читаем принт в исходном направлении.
@@ -64,9 +59,9 @@ function draw(){
   if(!loaded||choosing())return;
   const s=state;
   const fraction=elapsed/beat;
-  const stride=reduced.matches||!sheets[poses.walk+1]?0:Math.abs(s.x)%2;
+  const stride=reduced.matches||!sheets.motion?0:Math.abs(s.x)%2;
   const pose=Pranks.pose(s);
-  const index=Pranks.hit(s)?poses.hit:pose==='polish'?poses.polish+(reduced.matches||!sheets[poses.polish+1]?0:s.steps%2):
+  const index=Pranks.hit(s)?poses.hit:pose==='polish'?poses.polish+(reduced.matches||!sheets.motion?0:s.steps%2):
     Pranks.walking(s)?poses.walk+stride:s.wiping?poses.side:
     pose==='front'&&s.reaction==='caught'?poses.caught:poses[pose];
   const key=[s.rival,index,s.look].join();
@@ -269,7 +264,14 @@ function init(fresh=false,rival){
   if(fresh){p.prank=choosing()?null:state;Club.save(p)}
   $('result').textContent='';
   GameUI.sync();
-  if(choosing())lineup();else{hud();run()}
+  if(choosing()){
+    GameLoader.releaseCanvas(portrait);
+    poseKey='';
+    lineup()
+  }else{
+    if(!portrait.width)portrait.width=portrait.height=460;
+    hud();run()
+  }
 }
 $('resume').onclick=()=>state.end?init(true,state.rival):resume();
 $('sound').onclick=()=>{
@@ -300,7 +302,7 @@ GameUI.mount({
   restartLabel:'Сменить бармена',
   id:'prank',dialog,hero:()=>state?.hero??Club.load().hero,traits:()=>Club.perks.prank,
   home:choosing,pause:panel,freeze:()=>{panel();return dialog.open},resume,
-  prepareHero:i=>loadRival(GameUI.rivalFor(state,i)),prepareRival:loadRival,
+  prepareHero:(i,stage)=>loadRival(GameUI.rivalFor(state,i),stage),prepareRival:loadRival,
   progress:()=>!state.end&&state.turn>0,restart,change:i=>init(true,GameUI.rivalFor(state,i))
 });
 init();

@@ -343,6 +343,7 @@ function showPanel(kind) {
   stopClock();
   if(busy || stride!==null){stopMotion(true);draw();visitScore(game)}
   if(veil.hidden)returnFocus=document.activeElement.matches(':focus-visible')?document.activeElement:null;
+  clearResult();
   mode=kind;
   syncQueue();
   const pause=kind==='pause';
@@ -377,6 +378,7 @@ function showPanel(kind) {
   $('resume').focus({preventScroll:true});
 }
 function hidePanel() {
+  clearResult();
   veil.close();veil.hidden=true;
   home.inert=area.inert=false;
   mode=game?'game':'home';
@@ -558,7 +560,7 @@ GameUI.mount({
   },
   freeze:()=>{showPanel('pause');return mode==='pause'},resume:hidePanel,
   progress:inProgress,restart:()=>begin(),
-  prepareHero:i=>loadBartender(i),change:(_,name)=>{chosen=roster.indexOf(name);if(game)begin()}
+  prepareHero:(i,stage)=>loadBartender(i,stage),change:(_,name)=>{chosen=roster.indexOf(name);if(game)begin()}
 });
 // Отмечаем принятый клик сразу, даже пока бармен заканчивает предыдущую подачу.
 function clickMark(x,y,waiter){

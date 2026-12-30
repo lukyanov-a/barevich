@@ -33,12 +33,20 @@ const BarArt=(()=>{
     }
   }
   const pictures={};
-  const guestSheets={normalGuests:'Группы/Динарыч-Серёжа/Гости',guests0:'Группы/Лена-Герман/Гости',guests2:'Группы/Виталя-Толя/Гости'};
-  async function load(){
-    await Promise.all([GameUI.surpriseReady,...['lever','pulling','pulled','grip','fridges','tapProp','normalGuests','guests0','guests2'].map(async name=>{
+  const visitorArt={};
+  function loadGuest(s,stage){
+    const name=guestNames[guestId(s)];
+    return GameLoader.bundle(visitorArt,{
+      idle:GuestSprites.url(GuestSprites.key(name,'idle')),
+      moods:GuestSprites.url(GuestSprites.key(name,'moods')),
+      wow:GuestSprites.url(GuestSprites.key(name,'wow'))
+    },stage)
+  }
+  async function load(s){
+    await Promise.all([loadGuest(s),...['lever','pulling','pulled','grip','fridges','tapProp'].map(async name=>{
       const img=pictures[name]=new Image();
       img.src=name==='tapProp'?'../../assets/pub/tapProp.webp':name==='fridges'?'../../assets/draft/fridges.webp':
-        Characters.url(guestSheets[name]||'Руки/Налив/'+name);
+        Characters.url('Руки/Налив/'+name);
       await GameLoader.decode(img);
     })]);
   }
@@ -58,20 +66,11 @@ const BarArt=(()=>{
     g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#230c06';g.strokeText(msg,x,y);
     g.fillStyle=color;g.fillText(msg,x,y);
   }
-  // Границы четырёх реакций с листов «Ночной смены». Нижний край совпадает со стойкой.
-  const poses=[
-    ['normalGuests',[30,426,10,317],[465,845,12,317],[888,1278,10,319],[28,434,322,637]],
-    ['normalGuests',[30,420,643,917],[460,842,643,915],[893,1273,643,918],[10,426,920,1200]],
-    ['guests0',[19,433,2,311],[440,850,2,311],[874,1290,2,311],[15,433,314,618]],
-    ['guests0',[10,430,622,925],[437,853,622,925],[878,1302,622,925],[4,432,927,1200]],
-    ['guests2',[14,434,2,329],[450,866,2,329],[882,1302,2,329],[6,432,331,651]],
-    ['guests2',[10,434,654,943],[441,859,654,943],[882,1302,654,943],[5,426,945,1200]]
-  ];
   const guestNames=['Динарыч','Серёжа','Лена','Герман','Виталя','Толя'];
   // Небольшой перелив удивляет гостя. При большом промахе он сердится.
   function visitor(ctx,s,x,y,width,progress=1){
-    const id=guestId(s),[image,...frames]=poses[id],r=s.result;
-    const surprise=r?.reaction==='over'&&r.rank===2&&GameUI.surprised(guestNames[id]);
+    const name=guestNames[guestId(s)],r=s.result;
+    const surprise=r?.reaction==='over'&&r.rank===2&&visitorArt.wow;
     const pulse=Math.sin(progress*Math.PI)*(1-progress);
     let frame=0;
     if(r&&r.reaction!=='perfect'){
@@ -82,12 +81,16 @@ const BarArt=(()=>{
       // При переливе гость отшатывается от бокала.
       if(r.reaction==='over')x-=width*.055*pulse;
     }
-    const [left,right,top,bottom]=frames[frame];
+    const [left,right,top,bottom]=GuestSprites.poses[name][frame+1];
     const height=width*(bottom-top)/(right-left);
     if(surprise){
       const size=height*surprise.width/surprise.height;
       ctx.drawImage(surprise,x-size/2,y-height,size,height);
-    }else ctx.drawImage(pictures[image],left,top,right-left,bottom-top,x-width/2,y-height,width,height);
+    }else{
+      const action=frame?'moods':'idle';
+      const rect=GuestSprites.rect(GuestSprites.key(name,action),frame?frame-1:0);
+      ctx.drawImage(visitorArt[action],...rect,x-width/2,y-height,width,height)
+    }
     if(!r)return;
     // Знак у виска появляется один раз. Он остаётся в кадре до следующего заказа.
     ctx.save();
@@ -378,5 +381,5 @@ const BarArt=(()=>{
     drawGlass(preview,beer,71,21,0);
     preview.restore();
   }
-  return {draw,load,guestId,resize,sample,portrait};
+  return {draw,load,loadGuest,guestId,resize,sample,portrait};
 })();

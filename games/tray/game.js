@@ -199,7 +199,7 @@ GameUI.swipe(document.querySelector('canvas'),{
 });
 const keys={KeyA:-1,KeyD:1,ArrowLeft:-1,ArrowRight:1};
 GameUI.mount({
-  settings:{label:'Выбрать зал',current:()=>locations.indexOf(state.venue),prepare:i=>loadArt(locations[i]),apply:changeVenue,
+  settings:{label:'Выбрать зал',current:()=>locations.indexOf(state.venue),prepare:(i,stage)=>loadArt(locations[i],stage),apply:changeVenue,
     options:()=>{
       const best=Club.load().trayBest;
       return locations.map(id=>[Delivery.venues[id].name,'Рекорд '+(best?.[id]??0)])
@@ -236,11 +236,15 @@ const art={};
 function preferredVenue(p){
   return locations.includes(p.trayVenue)?p.trayVenue:'room'
 }
-async function loadArt(venue){
+function loadArt(venue,stage){
   const {left,right}=Delivery.venues[venue];
-  const files=new Set([venue,'tray',...[...left,...right].map(name=>traySprites[name][0])]);
-  await Promise.all([...files].map(name=>GameLoader.image(art,name,locations.includes(name)?venueArt(name)+'.webp':
-    Characters.url(name==='tray'?'Руки/Поднос':'Гости/Прохожие/'+name))));
+  const urls={[venue]:venueArt(venue)+'.webp',tray:Characters.url('Руки/Поднос')};
+  for(const name of [...left,...right]){
+    const sheet=traySprites[name][0];
+    if(GameSprites.halves[name])urls[name]=GameSprites.url('tray/'+name);
+    else urls[sheet]=Characters.url('Гости/Прохожие/'+sheet)
+  }
+  return GameLoader.bundle(art,urls,stage)
 }
 const profile=Club.load();
 GameLoader.run(loadArt(profile.tray&&!profile.tray.end?profile.tray.venue||'room':preferredVenue(profile)),()=>{

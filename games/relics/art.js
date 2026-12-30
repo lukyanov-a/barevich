@@ -2,7 +2,7 @@
 const Art=(()=>{
   const g=document.querySelector('#scene').getContext('2d');
   const bar=new Image(),sheet=new Image();
-  bar.src='../../assets/relics/bar.webp';sheet.src='../../assets/relics/tiles.webp';
+  bar.src='../../assets/relics/bar.webp';sheet.src=GameSprites.url('relics/tiles');
   const ready=Promise.all([GameLoader.decode(bar),GameLoader.decode(sheet)]);
   // Первые предметы и пустая ячейка взяты из исходного экрана без бликов слияния.
   const crops=[
@@ -15,7 +15,8 @@ const Art=(()=>{
     if(src)ctx.drawImage(bar,...src,left,top,w,h);
     else{
       const k=rank===1?0:rank-6;
-      ctx.drawImage(sheet,k%3*512,Math.floor(k/3)*512,512,512,left,top,w,h)
+      const size=sheet.width/3;
+      ctx.drawImage(sheet,k%3*size,Math.floor(k/3)*size,size,size,left,top,w,h)
     }
   }
   function drawTile(i,rank,scale=1){

@@ -1,15 +1,16 @@
 'use strict';
 const Track=(()=>{
   const canvas=document.querySelector('canvas'),g=canvas.getContext('2d',{alpha:false});
-  const pics={},H=900,horizon=266,foot=754;
+  const pics={},heroArt={},H=900,horizon=266,foot=754;
   let W,lane,center,heroH;
-  function loadHero(i){
+  function loadHero(i,stage){
     const {file,frames}=runners[i];
-    return GameLoader.image(pics,file,Characters.url(file+(frames?'/Бег':'/Портрет')))
+    return GameLoader.bundle(heroArt,{[file]:frames?GameSprites.url('junk/'+file):Characters.url(file+'/Портрет')},stage)
   }
   async function load(){
     await Promise.all([RoadNPC.load(),loadHero(Club.load().hero),
-      ...['cargo','sunset'].map(name=>GameLoader.image(pics,name,'../../assets/junk/'+name+'.webp'))]);
+      GameLoader.image(pics,'cargo',GameSprites.url('junk/cargo')),
+      GameLoader.image(pics,'sunset','../../assets/junk/sunset.webp')]);
     resize();
   }
   function resize(){
@@ -20,10 +21,7 @@ const Track=(()=>{
     g.imageSmoothingQuality='medium';
   }
   const runners=Club.heroes.map(file=>({file,frames:RunFrames[file+'/Бег']}));
-  const cargo={
-    keg:[120,10,349,489],can:[650,20,270,469],bottle:[1168,3,206,489],
-    bar:[12,610,514,381],truck:[545,507,488,517],meat:[1096,534,375,465]
-  };
+  const cargo=Object.fromEntries(GameSprites.cargo.map((name,i)=>[name,GameSprites.rect('junk/cargo',i)]));
   function sprite(img,rect,x,y,h,w=h*rect[2]/rect[3]){
     g.drawImage(img,...rect,x-w/2,y-h,w,h)
   }
@@ -221,8 +219,8 @@ const Track=(()=>{
       g.beginPath();g.rect(x-h*.26,0,h,foot);g.rect(x-h,foot-h*.51,h*2,h);g.clip()
     }
     const poseHeight=runners[0].frames[frame][3];
-    const pic=pics[runner.file];
-    const rect=runner.frames?.[frame]??[0,0,pic.width,pic.height];
+    const pic=heroArt[runner.file];
+    const rect=runner.frames?GameSprites.scaled('junk/'+runner.file,...runner.frames[frame]):[0,0,pic.width,pic.height];
     sprite(pic,rect,x,foot-lift*h*.88+bob,h*poseHeight/470);
     g.restore();
     if(!still&&s.step-s.pickup<38){

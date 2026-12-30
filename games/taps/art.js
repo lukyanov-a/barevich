@@ -1,7 +1,8 @@
 'use strict';
 const Scene=(()=>{
   const g=document.getElementById('scene').getContext('2d');
-  const images={},guests=[];
+  const guests=[];
+  let base;
   const locals=['Лена','Герман','Толя'];
   const guestNames=Club.heroes;
   // Исходные кадры розлива из «Ночной смены». Границы по X и опора кулака на листе.
@@ -11,7 +12,7 @@ const Scene=(()=>{
     Толя:['Виталя-и-Толя',640,1337,660,234]
   };
   const sheets=guestNames.filter(name=>Characters.sizes[name+'/Краны']).map(name=>name+(night[name]?'-подача':'-краны'));
-  const idle=[],poses=[];
+  let bartenderFrames;
   const point=i=>({x:i%2?1090:510,y:i<2?421:794,sign:i%2?-1:1});
   const green='#c7ff60',cream='#fff0c1',gold='#ffbb35',red='#ff5a37';
   const limit=x=>Math.max(0,Math.min(1,x));
@@ -59,13 +60,9 @@ const Scene=(()=>{
     ctx.scale(-1,1);ctx.rotate(-angle);ctx.drawImage(frame,-x,-y);
     return copy;
   }
-  async function load(hero=Club.load().hero){
+  async function load(hero=Club.load().hero,stage=apply=>apply()){
     const who=guestNames[hero];
-    const portraits={
-      normalGuests:'Группы/Динарыч-Серёжа/Гости',guests0:'Группы/Лена-Герман/Гости',guests2:'Группы/Виталя-Толя/Гости',
-      [sheets[hero]]:who+'/Краны'
-    };
-    if(hero!==0)portraits.vovaGuest='Вова/Гость';
+    const images={},portraits={[sheets[hero]]:who+'/Краны'};
     if(hero<4){
       portraits.Компания='Группы/Компания';
       portraits.squat1='Группы/На-корточках-1'
@@ -74,27 +71,38 @@ const Scene=(()=>{
       portraits.squat2='Группы/На-корточках-2';
       portraits[night[who][0]]=hero===6?'Группы/Виталя-Толя/Розлив':'Группы/Лена-Герман/Розлив'
     }
-    await Promise.all([GameUI.surpriseReady,...[...Object.keys(portraits),'tapBar','tapProp'].map(name=>
-      GameLoader.image(images,name,portraits[name]?Characters.url(portraits[name]):'../../assets/pub/'+name+'.webp'))]);
-    // В порядке guestNames. Ожидание, недовольство, жест ладонью, кулак.
-    const frames=[
-      ['vovaGuest',[52,515,79,432],[575,1031,100,430],[1114,1550,104,431],[45,493,596,922]],
-      ['normalGuests',[8,440,4,320],[445,862,4,320],[880,1308,4,320],[28,434,322,637]],
-      ['normalGuests',[8,440,640,918],[445,862,640,918],[880,1308,640,918],[10,426,920,1200]],
-      ['guests2',[14,434,2,329],[450,866,2,329],[882,1302,2,329],[6,432,331,651]],
-      ['guests0',[19,433,2,311],[440,850,2,311],[874,1290,2,311],[15,433,314,618]],
-      ['guests0',[10,430,622,925],[437,853,622,925],[878,1302,622,925],[4,432,927,1200]],
-      ['guests2',[10,434,654,943],[441,859,654,943],[882,1302,654,943],[5,426,945,1200]]
-    ];
-    frames.forEach(([name,...poses],id)=>{
-      if(id===hero||guests[id])return;
-      guests[id]=poses.map(([l,r,t,b])=>crop(images[name],l,t,r-l,b-t));
+    const sources={};
+    for(const [name,path] of Object.entries(portraits))sources[name]=Characters.url(path);
+    if(!base){
+      sources.tapBar='../../assets/pub/tapBar.webp';
+      sources.tapProp=Compact.url('pub/tapProp')
+    }
+    guestNames.forEach((name,id)=>{
+      if(id!==hero&&!guests[id])sources[name+'-гость']=GuestSprites.url(GuestSprites.key(name,'small'))
     });
-    if(!poses[hero])prepareHero(hero,sheets[hero]);
-    background();
+    await Promise.all([GameUI.surpriseReady,...Object.entries(sources).map(([name,url])=>GameLoader.image(images,name,url))]);
+    const nextGuests=guestNames.map((name,id)=>{
+      if(id===hero)return null;
+      if(guests[id])return guests[id];
+      const key=GuestSprites.key(name,'small');
+      return GuestSprites.files[key].frames.map(({dest})=>crop(images[name+'-гость'],...dest))
+    });
+    const next=prepareHero(hero,sheets[hero],images);
+    stage(()=>{
+      if(bartenderFrames){
+        const {idle,left,right,shock,hold}=bartenderFrames;
+        for(const frame of new Set([idle,...left,...right,shock,hold])){
+          if(frame instanceof HTMLCanvasElement)GameLoader.releaseCanvas(frame)
+        }
+      }
+      for(const frame of guests[hero]||[])GameLoader.releaseCanvas(frame);
+      Object.assign(guests,nextGuests);
+      bartenderFrames=next
+    });
+    if(!base)background(images);
   }
-  function prepareHero(id,name){
-    idle[id]=id<4?crop(images.Компания,Math.round([2,0,1,4][id]*396.6),0,396,793):images[guestNames[id]];
+  function prepareHero(id,name,images){
+    const idle=id<4?crop(images.Компания,Math.round([2,0,1,4][id]*396.6),0,396,793):images[guestNames[id]];
     const sheet=images[name],hold=night[guestNames[id]];
     // Первый лист разбит на четыре квадрата, на втором три героя в ряд.
     const squat=id<4?crop(images.squat1,id%2*627,(id>>1)*627,627,627)
@@ -102,19 +110,18 @@ const Scene=(()=>{
     if(hold){
       const [file,l,r,x,y]=hold;
       const left=[crop(sheet,0,0,490,887),crop(sheet,490,0,790,887),squat];
-      poses[id]={left,right:left,shock:crop(sheet,1280,0,470,887),
+      return {idle,left,right:left,shock:crop(sheet,1280,0,470,887),
         hold:crop(images[file],l,0,r-l,1176),grip:[x-l,y,1175]};
-      return;
     }
     // На высоте локтя верхней позе нужно больше места, чем на высоте кисти нижней.
     const upper=crop(sheet,0,0,620,887),lower=crop(sheet,568,0,736,887);
     upper.getContext('2d').clearRect(568,430,52,457);
     lower.getContext('2d').clearRect(0,0,52,430);
     const ink=prints[id],left=[upper,lower,squat];
-    poses[id]={left,right:left.map((frame,i)=>reversePrint(frame,ink[i])),
+    return {idle,left,right:left.map((frame,i)=>reversePrint(frame,ink[i])),
       shock:crop(sheet,1304,0,470,887)};
   }
-  function counter(x,y,sign){
+  function counter(x,y,sign,images){
     g.save();g.translate(x,y);g.scale(sign,1);
     g.shadowColor='#080304';g.shadowBlur=15;g.shadowOffsetY=16;
     rect(-530,7,614,77,9,'#210c07','#170904',5);
@@ -144,12 +151,12 @@ const Scene=(()=>{
     for(let j=0;j<20;j++)rect(-79+j*7,-13,4,22,2,'#ac8c68');
     g.restore();
   }
-  function background(){
+  function background(images){
     g.drawImage(images.tapBar,0,85,1600,855);
     rect(0,92,1600,848,0,'#0e060747');
     shine(800,565,424,'#f78a232e');
-    for(const i of [2,3,0,1]){const {x,y,sign}=point(i);counter(x,y,sign)}
-    images.base=crop(g.canvas,0,0,1600,940);
+    for(const i of [2,3,0,1]){const {x,y,sign}=point(i);counter(x,y,sign,images)}
+    base=crop(g.canvas,0,0,1600,940);
   }
   const glass=new Path2D('M-16 -157 Q-19 -151 -15 -147 L-18 -115 C-20 -100 -36 -99 -36 -77 L-36 -12 Q-36 0 -25 0 H25 Q36 0 36 -12 L36 -77 C36 -99 20 -100 18 -115 L15 -147 Q19 -151 16 -157 Z');
   function bottle(x,y,level,time,closed=false,foam=0,tilt=0,falling=false){
@@ -197,23 +204,20 @@ const Scene=(()=>{
   ];
   function bartender(s,frac,impact){
     const id=s.station,hero=s.hero;
+    const pose=bartenderFrames;
     g.save();oval(800,885,193,19,'#0c0504bf');
     g.shadowColor='#1a0705';g.shadowBlur=14;g.shadowOffsetY=7;
-    if(!poses[hero]){
-      const frame=images[guestNames[hero]],w=690*frame.width/frame.height;
-      const x=id<0?800:point(id).x+point(id).sign*184;
-      g.drawImage(frame,x-w/2,209,w,690);
-    }else if(impact&&(s.over||id<0||s.taps[id].phase==='idle'||s.taps[id].phase==='spill')){
+    if(impact&&(s.over||id<0||s.taps[id].phase==='idle'||s.taps[id].phase==='spill')){
       // Испуг не прерывает работу у следующей бутылки.
-      g.drawImage(poses[hero].shock,622,222,360,680);
+      g.drawImage(pose.shock,622,222,360,680);
     }else if(id<0){
-      const frame=idle[hero],w=690*frame.width/frame.height;
+      const frame=pose.idle,w=690*frame.width/frame.height;
       g.drawImage(frame,800-w/2,209,w,690);
     }else{
       const {x,y,sign}=point(id),row=id>>1;
       const frame=s.squat?2:row;
       const p=s.taps[id],handY=y-(row?146:74);
-      const pose=poses[hero],holding=pose.hold&&row===0&&p.phase!=='serve';
+      const holding=pose.hold&&row===0&&p.phase!=='serve';
       const [hx,hy,floor=867]=holding?pose.grip:palms[hero][frame];
       const k=(886-handY)/(floor-hy);
       const push=p.phase==='serve'?14*Math.sin(Math.PI*limit((s.turn+frac-p.at)/8)):0;
@@ -356,7 +360,7 @@ const Scene=(()=>{
     g.restore();
   }
   function draw(s,time,frac=0,hover=-1,focus=-1,finish=0,still=false){
-    g.drawImage(images.base,0,0);
+    g.drawImage(base,0,0);
     const impact=s.taps.find(p=>p.phase==='spill'&&p.broken&&s.turn-p.at+frac+finish<Pour.spillDuration(p.id));
     bartender(s,frac,impact);
     for(const p of s.taps){guest(p,s,s.turn-p.at+frac+finish,still);tap(s,p,time,frac,hover,focus)}

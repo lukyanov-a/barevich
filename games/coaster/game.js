@@ -209,8 +209,9 @@ function advance(){
   }
 }
 function tick(now){
-  if(!paused&&!state.end&&!state.live&&scene.players.relax(now-(last||now)))draw();
-  if(!paused&&!state.end&&(playing()||held.size||tapFrames)){
+  const active=!paused&&$('gameLoader').hidden;
+  if(active&&!state.end&&!state.live&&scene.players.relax(now-(last||now)))draw();
+  if(active&&!state.end&&(playing()||held.size||tapFrames)){
     steps+=Math.min(70,now-(last||now))*Duel.hz/1000;
     while(steps>=1){
       steps--;advance();
@@ -316,7 +317,8 @@ GameUI.mount({
   freeze,resume:()=>{paused=false},
   toggleSound:()=>$('sound').click(),restartLabel:'Сменить соперника',
   helpPower:Duel.powerPercent,
-  prepareHero:scene.players.load,prepareRival:scene.players.load,
+  prepareHero:(i,stage)=>scene.players.load(i,GameUI.rivalFor(state,i),stage),
+  prepareRival:(i,stage)=>scene.players.load(state.hero,i,stage),
   progress:()=>!state.end&&(playing()||state.goals.some(Boolean)),restart,change:i=>init(true,GameUI.rivalFor(state,i))
 });
 window.addEventListener('keydown',e=>{
@@ -327,12 +329,16 @@ window.addEventListener('keydown',e=>{
   if(e.code==='Space'||state.live&&(e.code==='ArrowRight'||e.code==='KeyD')){e.preventDefault();if(!e.repeat)fire()}
 });
 window.addEventListener('keyup',e=>held.delete(e.code));
+// Отдельный наблюдатель, чтобы чтение matches при отрисовке не подавляло change в Chrome.
+matchMedia(reduced.media).addEventListener('change',()=>{
+  if(choosing())return;
+  GameLoader.change((_,stage)=>scene.players.load(state.hero,state.rival,stage),null,draw)
+});
 window.addEventListener('pagehide',save);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 window.addEventListener('blur',()=>{gesture=null;held.clear();tapFrames=0;if(playing())GameUI.pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing())GameUI.pause()});
 init();
-const table=new Image();table.src='../../assets/coaster/Стол.webp';
-GameLoader.run(Promise.all([scene.players.load(state.hero),scene.players.load(state.rival),GameLoader.decode(table)]),()=>{
+GameLoader.run(Promise.all([scene.players.load(state.hero,state.rival),GameLoader.preload('../../assets/coaster/Стол.webp')]),()=>{
   draw();requestAnimationFrame(tick)
 });

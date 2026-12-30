@@ -3,20 +3,70 @@
 function makeSlideScene(canvas){
   const c=canvas.getContext('2d');
   let aspect=1;
-  const files=['bar.webp','hand.webp','glasses.webp','wave.webp','push.webp','walk.webp','seated.webp'];
-  const characters=['Официант/Смена','Официант/Мимика','Гости/Глоток',
-    'Вова/Гость','Группы/Динарыч-Серёжа/Гости','Группы/Виталя-Толя/Гости','Группы/Лена-Герман/Гости'];
-  const urls=[...files.map(f=>'../../assets/slide/'+f),...[1,2,3].map(i=>Characters.url('Гости/Обида-'+i)),
-    Characters.url('Официант/Отдых'),...characters.map(Characters.url),
-    ...characters.slice(3).map(f=>Characters.url(f.replace(/Гост.*$/,'Ходьба')))];
-  const fixed=urls.slice(0,-8).map(src=>Object.assign(new Image(),{src}));
-  const [bar,hand,glasses,wave,push,walk,seated,impatient,annoyed,anger,rest,waiter,faces,drink]=fixed;
-  const cast=[];
-  async function loadHero(hero){
-    // У Вовы отдельные листы. Остальные гости на парных листах.
-    await Promise.all(urls.slice(-8).map((src,i)=>hero===0&&i%4===0?null:GameLoader.image(cast,i,src)))
+  const sprite=name=>GameSprites.url('slide/'+name);
+  const art={},cast={},effects={};
+  const fixed={bar:'../../assets/slide/bar.webp',hand:sprite('hand'),
+    waists:GuestSprites.url('waists'),waiter:Compact.url('characters/Официант/Смена')};
+  const ready=GameLoader.bundle(art,fixed);
+  const key=(id,action)=>GuestSprites.key(Slide.names[id],action);
+  // Пока гость за стойкой, повторно используем его уже показанные позы.
+  async function prepare(s,{route=[],instant=false,changes=[],rows=s.empties}={},stage=apply=>apply()){
+    const animate=!instant;
+    const shot=s.pending,files={},props={},full=new Set(),empty=new Set(rows.flat());
+    function need(id,action){
+      const k=key(id,action);
+      files[k]=GuestSprites.url(k)
+    }
+    const seated=new Set(s.guests.map(g=>Slide.names[g.id]));
+    for(const k of Object.keys(cast)){
+      if(!k.endsWith('/walk')&&seated.has(k.split('/')[0]))files[k]=GuestSprites.url(k)
+    }
+    s.guests.forEach(({id,waited,sips},i)=>{
+      const order=!s.end&&(i===s.target||s.queue.includes(i));
+      if(order||sips)full.add(id);
+      if(order)need(id,waited?'moods':'wave');
+      if(!order||animate&&(shot||route.length))need(id,'idle')
+    });
+    for(const id of new Set([...full,...empty])){
+      if(full.has(id)||!emptyFrames.has(id))props['glass-'+id]=sprite('glass-'+id)
+    }
+    if(s.waiterPose)props.rest=sprite(s.waiterPose);
+    if(s.waiterAnger)props['mood-'+s.waiterAnger]=sprite('mood-'+s.waiterAnger);
+    if(animate&&(shot?.kind==='break'||shot?.kind==='collision')){
+      const mood='mood-'+Slide.angerAfterBreak(s);
+      props[mood]=sprite(mood)
+    }
+    if(animate&&!s.end&&(shot||effects.throw))props.throw=sprite('throw');
+    if(animate)for(const i of route)need(s.guests[i].id,'push');
+    if(animate&&shot){
+      if(shot.kind==='hit')need(s.guests[s.target].id,'catch');
+      if(shot.kind==='collision')need(s.guests[shot.seat].id,'moods');
+      if(shot.waitPenalty!=null)need(s.guests[s.target].id,'moods');
+      if(shot.kind==='wrong'){
+        need(s.guests[shot.seat].id,'push');
+        need(s.guests[shot.seat].id,'wow')
+      }
+      s.guests.forEach((g,i)=>{if(g.sips&&i!==shot.seat)need(g.id,'drink')})
+    }
+    for(const {id,i} of changes){
+      need(id,'walk');
+      need(s.guests[i].id,'walk')
+    }
+    // Меняем посуду и гостей вместе, только после успешной подготовки всей сцены.
+    const commits=[],defer=commit=>commits.push(commit);
+    await Promise.all([GameLoader.bundle(effects,props,defer),GameLoader.bundle(cast,files,defer)]);
+    stage(()=>{
+      for(const commit of commits)commit();
+      for(const [id,frame] of emptyFrames)if(!empty.has(id)){
+        GameLoader.releaseCanvas(frame);
+        emptyFrames.delete(id)
+      }
+      for(const id of empty){
+        if(!emptyFrames.has(id))emptyFrames.set(id,makeEmpty(id));
+        if(!full.has(id))delete effects['glass-'+id]
+      }
+    })
   }
-  const ready=Promise.all([GameUI.surpriseReady,loadHero(Club.load().hero),...fixed.map(GameLoader.decode)]);
   const unit=t=>Math.max(0,Math.min(1,t));
   const ease=t=>unit(t)**2*(3-2*unit(t));
   const {places,mark,drinkAt,emptyAt,between,stop}=Slide;
@@ -41,98 +91,94 @@ function makeSlideScene(canvas){
     }
     c.restore()
   }
-  // Левый и правый края, макушка и опора локтей на листах «Ночной смены».
-  const idle=[
-    [52,515,79,432],[30,426,10,317],[30,420,643,917],[14,434,2,329],
-    [19,433,2,311],[10,430,622,925],[10,434,654,943]
-  ];
-  // Две стадии ожидания и уход на тех же листах, что в «Ночной смене».
-  const waiting=[
-    [575,1031,100,430],[465,845,12,317],[460,842,643,915],[450,866,2,329],
-    [440,850,2,311],[437,853,622,925],[441,859,654,943],[409,791,581,890],
-    [791,1175,581,894],[1175,1586,571,895]
-  ];
-  const warning=[
-    [1114,1550,104,431],[888,1278,10,319],[893,1273,643,918],[882,1302,2,329],
-    [874,1290,2,311],[878,1302,622,925],[882,1302,654,943],[419,790,550,903],
-    [790,1182,557,909],[1182,1585,554,912]
-  ];
-  const angry=[
-    [45,493,596,922],[28,434,322,637],[10,426,920,1200],[6,432,331,651],
-    [15,433,314,618],[4,432,927,1200],[5,426,945,1200],[408,792,574,909],
-    [792,1167,579,910],[1167,1586,571,909]
-  ];
-  const sip=[
-    [1117,1551,579,916,1374,687,1402,751,27],[884,1284,322,632,1113,433,1135,490,23],
-    [882,1276,923,1195,1103,1011,1127,1065,23],[880,1308,333,651,1125,442,1150,514,26],
-    [871,1293,315,618,1122,430,1146,489,24],[875,1309,928,1200,1115,1048,1141,1107,24],
-    [886,1304,946,1199,1123,1049,1148,1110,24],[324,631,954,1243,513,1061,537,1115,23],
-    [631,928,965,1243,809,1061,833,1115,23],[928,1261,960,1243,1124,1049,1147,1107,23]
-  ];
-  const sheets=[0,1,1,2,3,3,2];
-  // У сидящих фигур рисунок заканчивается у локтей. Ткань до края
-  // стойки берём с одежды того же персонажа на листе ходьбы.
-  const waists=[
-    [269,166,81,104],[166,131,75,90],[162,496,75,88],[196,135,62,81],
-    [190,133,66,79],[183,490,70,88],[193,493,67,84],
-    [755,164,64,92],[1317,164,63,92],[160,145,86,109]
-  ];
-  function behindBar(){
+  function behindBar(far=false){
     // Золотая кромка на фоне слегка выгнута в середине стойки.
-    c.beginPath();c.moveTo(0,0);c.lineTo(726,0);c.lineTo(726,359);
+    const right=far?1071:726;
+    c.beginPath();c.moveTo(0,0);c.lineTo(right,0);c.lineTo(right,359);c.lineTo(726,359);
     c.quadraticCurveTo(363,614,0,829);c.clip()
   }
-  function waist(id,x,y,h,angle){
-    const [sx,sy,w,bh]=waists[id];
-    c.save();behindBar();
+  function waist(id,x,y,h,angle,far=false){
+    c.save();behindBar(far);
     c.translate(x,y);c.rotate(angle);c.scale(h*aspect,h);
     c.beginPath();c.moveTo(-.26,-.10);
     c.bezierCurveTo(-.27,.04,-.40,.17,-.34,.53);
     c.lineTo(.29,.53);c.lineTo(.26,-.10);c.closePath();
     c.clip();
-    c.drawImage(id<7?cast[4+sheets[id]]:walk,sx,sy,w,bh,-.37,-.10,.67,.68);
+    c.drawImage(art.waists,...GuestSprites.rect('waists',id),-.37,-.10,.67,.68);
     const shade=c.createLinearGradient(0,-.05,0,.35);
     shade.addColorStop(0,'#1a080498');shade.addColorStop(.35,'#20080426');shade.addColorStop(1,'#14080aa0');
     c.fillStyle=shade;c.fillRect(-.37,-.10,.67,.68);
     c.strokeStyle='#1b0908';c.lineWidth=.014;c.stroke();
     c.restore()
   }
-  const frames=[
-    [200,406,258,355],[550,406,268,366],[891,423,239,398],[1227,424,199,413],[1585,427,206,421],
-    [193,852,176,394],[544,846,261,368],[884,853,250,391],[1227,846,267,382],[1584,847,270,383]
-  ];
+  const frames=GameSprites.glasses;
+  function paintGlass(g,id,x,y,width,height){
+    const [,,w,h]=frames[id];
+    g.drawImage(effects['glass-'+id],w%2/2,0,w,h,x,y,width,height)
+  }
   function glass(id,{x,y,h},shadow=true){
-    const [cx,base,w,bh]=frames[id];
+    const [,,w,bh]=frames[id];
     if(shadow)oval(x,y,h*.36,h*.075,'#27100688');
     const width=h*w/bh*(shadow?aspect:1);
-    c.drawImage(glasses,cx-w/2,base-bh,w,bh,x-width/2,y-h,width,h)
+    paintGlass(c,id,x-width/2,y-h,width,h)
   }
-  // Радиусы у края, плеча, талии и дна для десяти сортов.
-  const profiles=[
-    [29,36,32,25],[31,35,34,27],[29,27,23,20],[23,20,13,16],[23,21,15,17],
-    [21,21,20,20],[30,35,35,28],[23,34,28,12],[26,34,30,18],[29,35,29,22]
+  // На листе glasses для каждого сорта задаём Y ободка, его радиусы, Y знака и дна.
+  const glassDetails=[
+    [103,116,40,227,348],[93,101,34,220,352],[78,107,30,202,365],
+    [48,87,26,154,355],[51,82,28,172,363],[493,75,25,613,786],
+    [524,96,34,645,796],[504,89,26,629,775],[516,99,34,645,785],[519,122,40,646,754]
   ];
+  const emptyFrames=new Map();
+  function makeEmpty(id){
+    const [,base,w,h]=frames[id],top=base-h;
+    const [rim,rx,ry,hop,foot]=glassDetails[id];
+    const frame=document.createElement('canvas');
+    frame.width=w;frame.height=h;
+    const g=frame.getContext('2d');
+    g.translate(w/2,-top);
+    const original=()=>paintGlass(g,id,-w/2,top,w,h);
+    // Убираем цвет пива, сохраняя рельеф стекла и капли.
+    original();
+    g.globalCompositeOperation='color';
+    g.fillStyle='#b9d1da';g.fillRect(-w/2,top,w,h);
+    g.globalCompositeOperation='source-over';
+    const shine=g.createLinearGradient(-w/2,0,w/2,0);
+    for(const [at,color] of [[0,'#241610cc'],[.14,'#e6fbff77'],[.19,'#fffefce0'],[.23,'#85a5b244'],
+      [.74,'#6a859355'],[.86,'#fff5cfbb'],[1,'#241610cc']])shine.addColorStop(at,color);
+    g.fillStyle=shine;g.fillRect(-w/2,top,w,h);
+    // Маска исходного кадра сохраняет точный силуэт каждого бокала.
+    g.globalCompositeOperation='destination-in';
+    original();
+    // Убираем пену над краем и делаем стенки прозрачными между бликами.
+    g.beginPath();g.rect(-w/2,rim,w,base-rim);
+    g.fillStyle=shine;g.fill();
+    g.globalCompositeOperation='source-over';
+    g.beginPath();g.ellipse(0,rim,rx,ry,0,0,Math.PI*2);
+    g.save();g.clip();g.clearRect(-w/2,top,w,h);g.restore();
+    g.fillStyle='#30160969';g.fill();
+    g.strokeStyle='#321a13';g.lineWidth=9;g.stroke();
+    g.strokeStyle='#fff5d9';g.lineWidth=5;g.stroke();
+    // Возвращаем знак хмеля, толстое дно, ножку и золотые полосы раухбира.
+    g.beginPath();
+    g.moveTo(-4,hop-34);g.lineTo(4,hop-34);g.lineTo(5,hop-25);
+    g.bezierCurveTo(41,hop-21,20,hop+14,0,hop+34);
+    g.bezierCurveTo(-20,hop+14,-41,hop-21,-4,hop-25);g.closePath();
+    g.moveTo(-w/2,foot-18);g.quadraticCurveTo(0,foot+54,w/2,foot-18);
+    g.lineTo(w/2,base);g.lineTo(-w/2,base);g.closePath();
+    if(id===9){
+      g.moveTo(-130,540);g.bezierCurveTo(-127,596,127,596,130,540);
+      g.lineTo(130,566);g.bezierCurveTo(121,616,-121,616,-130,566);g.closePath()
+    }
+    g.clip();original();
+    return frame
+  }
   function emptyGlass(id,{x,y,h},onTray=false){
-    const [rim,a,b,foot]=profiles[id];
-    c.save();c.translate(x,y);c.scale(h*aspect/100,h/100);
-    if(!onTray)oval(3,0,35,8,'#2b0d06a0');
-    const tint=c.createLinearGradient(-a,0,a,0);
-    for(const [at,color] of [[0,'#241610d9'],[.11,'#ebfaffce'],[.19,'#63809180'],[.42,'#e2feff30'],
-      [.7,'#3b1b1152'],[.85,'#fff5cfce'],[.94,'#9ccedd75'],[1,'#23150dd0']])tint.addColorStop(at,color);
-    c.beginPath();c.moveTo(-rim,-92);
-    c.bezierCurveTo(-a,-68,-b,-28,-foot,-7);c.quadraticCurveTo(0,2,foot,-7);
-    c.bezierCurveTo(b,-28,a,-68,rim,-92);c.closePath();
-    c.fillStyle=tint;c.fill();
-    c.strokeStyle='#321a13';c.lineWidth=3;c.stroke();
-    c.strokeStyle='#ffeed7';c.lineWidth=1.5;c.stroke();
-    oval(0,-6,foot+1,5,'#c7e6ebaa','#ffe9bb',2);
-    oval(0,-12,foot,4,'#a04f14a6','#ffc95a',1.8);
-    oval(0,-92,rim,7,'#391e1577','#351804',4);
-    oval(0,-92,rim,7,null,'#fff8e4',2.4);
-    c.strokeStyle='#fff9e6d9';c.lineWidth=3;c.beginPath();
-    c.moveTo(-rim+5,-82);c.quadraticCurveTo(-a+6,-62,-b+6,-39);c.stroke();
-    for(let j=0;j<12;j++)oval((j*13%31-15)*rim/21,-77+j*11%19,1+j%2,1.8,'#ffeecbb3');
-    c.restore()
+    // Последний глоток виден до того, как модель добавит бокал в ряд.
+    if(!emptyFrames.has(id))emptyFrames.set(id,makeEmpty(id));
+    const frame=emptyFrames.get(id);
+    const width=h*frame.width/frame.height*aspect;
+    if(!onTray)oval(x,y,width*.5,h*.075,'#27100688');
+    c.drawImage(frame,x-width/2,y-h,width,h)
   }
   // Высота от макушки до опоры рук в пикселях исходного кадра.
   // Не учитываем поля листа, поднятую ладонь и ширину жеста.
@@ -146,61 +192,50 @@ function makeSlideScene(canvas){
     sip:    [337,310,272,318,303,281,260,282,276,280],
     push:   [317,323,320,323,319,327,326,319,331,308]
   };
-  function patron(id,i,pose,lean=0,catchAt){
+  const {grips}=GuestSprites;
+  function takeOrder(id,i,p,reach,lift){
+    const [a,b,tip,grip]=grips[id],top=id<5?0:391,bottom=id<5?391:793;
+    const [seatX,y,height]=places[i],h=i===0?400:height;
+    const scale=h/(id<5?375:380),sx=scale*aspect;
+    // Двигаем всю фигуру за стаканом. При подъёме гость отклоняется назад.
+    const extension=unit(((p.x-seatX)/h-.4)/.95);
+    const angle=(.03+.42*extension)*reach-.21*lift;
+    const width=p.h*frames[id][2]/frames[id][3]*aspect;
+    const x=Math.max(seatX,h*.5*aspect);
+    const dx=((a+b)/2-tip)*sx,dy=(bottom-grip)*scale;
+    const gx=(x-dx)*(1-reach)+(p.x+width*(.23-.15*extension))*reach;
+    const gy=(y-dy)*(1-reach)+(p.y-p.h*.44)*reach;
+    waist(id,gx+dx*Math.cos(angle)-dy*Math.sin(angle)-(.1+.13*extension)*h*aspect,
+      gy+dx*Math.sin(angle)+dy*Math.cos(angle),h,angle,i===3);
+    c.save();c.translate(gx,gy);c.rotate(angle);c.scale(sx,scale);
+    c.shadowColor='#180702b0';c.shadowBlur=7;c.shadowOffsetY=3;
+    c.drawImage(cast[key(id,'catch')],a-tip,top-grip,b-a,bottom-top);
+    c.restore()
+  }
+  function patron(id,i,pose,lean=0){
     const [seatX,y,height]=places[i];
     const h=i===0?400:height;
     const x=i===0?Math.max(seatX,h*.50*aspect):seatX;
-    let img=cast[sheets[id]],box=idle[id],offset=0;
-    if(pose==='waiting'){
-      img=cast[sheets[id]]||impatient;box=waiting[id]
-    }else if(pose==='warning'){
-      img=cast[sheets[id]]||annoyed;box=warning[id]
-    }else if(pose==='angry'){
-      img=cast[sheets[id]]||anger;box=angry[id]
-    }else if(id>=7&&pose!=='sip'){
-      const row=[1,2,0][id-7],j=['idle','wave','wow','push'].indexOf(pose);
-      const edges=row?[0,340,680,1032,1448]:[0,344,699,1053,1448];
-      img=seated;
-      box=[edges[j],edges[j+1],[0,357,706][row],[356,702,1077][row]];
-      if(pose==='push')offset=h*(.12+lean*.14)
-    }else if(pose==='wave'){
-      img=wave;
-      const edges=id<5?[0,397,790,1183,1586,1983]:[0,397,793,1190,1580,1983];
-      box=[edges[id%5],edges[id%5+1],id<5?10:401,id<5?386:785]
-    }else if(pose==='push'){
-      img=push;
-      const edges=id<5?[0,396,788,1179,1574,1983]:[0,396,781,1178,1567,1983];
-      box=[edges[id%5],edges[id%5+1],id<5?53:417,id<5?385:780];
-      offset=h*(.18+lean*.14)
-    }else if(pose==='wow'){
-      img=GameUI.surprised(Slide.names[id]);
-      if(!img)return patron(id,i,'idle');
-      box=[0,img.width,0,img.height]
-    }else if(pose==='sip'){
-      img=cast[sheets[id]]||drink;box=sip[id]
-    }
-    const [a,b,top,base,rx,ry,bx,by,r]=box;
+    const mood=['waiting','warning','angry'].indexOf(pose);
+    const action=mood>=0?'moods':pose==='sip'?'drink':pose;
+    const k=key(id,action),img=cast[k];
+    const index=pose==='sip'?1:Math.max(0,mood);
+    const {dest:[sx,sy,w,bh],pad}=GuestSprites.files[k].frames[index];
+    let offset=pose==='push'?h*((id>=7?.12:.18)+lean*.14):0;
     const scale=h/bodyHeight[pose][id];
-    // Ведём всю фигуру за ладонью. При приёме гость наклоняется
-    // от локтя, подхватывает стакан и переносит над пустой посудой.
-    let angle=0;
-    if(catchAt){
-      angle=.34*lean;
-      const palm=[.53,.52,.52,.52,.51,.49,.48,.45,.44,.43][id];
-      const reach=scale*(base-top)*(palm*aspect*Math.cos(angle)+.48*Math.sin(angle));
-      offset=(catchAt.x-x-reach-.16*catchAt.h)*lean
-    }
     if(i===0&&pose==='angry'){
       // У края смещаем кулак в кадр без уменьшения всей фигуры.
       offset=Math.max(0,h*(id===6?.58:.54)*aspect-x)
     }
     const shift=pose==='push' ? .19 : id===7 ? .085 : id===8 ? .025 : .06;
-    waist(id,x+offset-shift*h*aspect,y,h,angle);
-    c.save();c.translate(x+offset,y);c.rotate(angle);
-    c.scale(scale*aspect,scale);c.translate(-(a+b)/2,-base);
+    waist(id,x+offset-shift*h*aspect,y,h,0);
+    c.save();c.translate(x+offset,y);
+    c.scale(scale*aspect,scale);c.translate(-w/2,-bh+2*pad);
     c.shadowColor='#180702b0';c.shadowBlur=7;c.shadowOffsetY=3;
-    c.drawImage(img,a,top,b-a,base-top,a,top,b-a,base-top);
+    c.drawImage(img,sx,sy+pad,w,bh-2*pad,0,0,w,bh-2*pad);
     if(pose==='sip'){
+      const [a,,top,,rx,ry,bx,by,r]=GuestSprites.drinkPoses[Slide.names[id]][1];
+      c.translate(-a,-top);
       c.shadowColor='transparent';
       c.translate(bx,by);c.rotate(-Math.atan2(bx-rx,by-ry));
       const height=Math.hypot(by-ry,bx-rx);
@@ -211,17 +246,16 @@ function makeSlideScene(canvas){
   }
   function walking(id,i,out,t){
     const [x,y,h]=places[i];
-    let img,left,top,w,bh;
+    const k=key(id,'walk'),img=cast[k];
+    let left,top,w,bh;
     if(id<7){
-      img=cast[4+sheets[id]];
       const j=Math.floor(t*6)%3+(out?3:0);
-      bh=img.height/2;w=bh*.62;
-      top=(id===0?Number(out):Number([2,5,6].includes(id)))*bh;
+      bh=id===0?img.height/2:img.height;w=bh*.62;
+      top=id===0&&out?bh:0;
       left=(id===0?[304,769,1241,306,767,1240][j]:[0,1,2].includes(id)?197+360*j:222+351*j)-w/2
     }else{
-      img=walk;
       const j=[2,4,0][id-7]+Math.floor(t*6)%2;
-      bh=443;w=245;top=out?444:0;left=[201,495,779,1063,1345,1631][j]-w/2
+      bh=443;w=245;top=out?444:0;left=[201,495,779,1063,1345,1631][j]-w/2-GuestSprites.files[k].frames[0].x
     }
     const u=out?t:1-t;
     const px=x-u*h*.55,py=y-h*(1.16+.14*u)-Math.sin(t*6*Math.PI)*5;
@@ -297,11 +331,11 @@ function makeSlideScene(canvas){
     c.clip();
   }
   function restingServer(pose){
-    const sits=pose==='seated',w=rest.width/2,h=rest.height;
+    const rest=effects.rest,sits=pose==='seated',w=627,h=1254;
     function paint(){
       c.translate(sits?1380:1505,sits?331:222);
       c.scale(-.55*aspect,.55);
-      c.drawImage(rest,sits?0:w,0,w,h,sits?-340:-264,0,w,h)
+      c.drawImage(rest,sits?-340:-264,0,w,h)
     }
     c.save();behindCounter(false);paint();c.restore();
     if(sits){
@@ -319,16 +353,16 @@ function makeSlideScene(canvas){
       c.save();c.beginPath();c.moveTo(0,0);c.lineTo(344,0);c.lineTo(344,209);
       c.lineTo(381,202);c.lineTo(453,305);c.lineTo(470,268);c.lineTo(1024,268);
       c.lineTo(1024,1536);c.lineTo(0,1536);c.clip();
-      c.drawImage(waiter,0,0);c.restore();
-      c.drawImage(faces,(mood-1)*724,0,724,724,321,7,320,320)
-    }else c.drawImage(waiter,0,0);
+      c.drawImage(art.waiter,0,0,1024,1536);c.restore();
+      c.drawImage(effects['mood-'+mood],321,7,320,320)
+    }else c.drawImage(art.waiter,0,0,1024,1536);
     c.restore();
     // Поднос и обе руки выступают над кромкой. Маска идёт от локтя к запястью.
     if(!back){
       c.save();c.translate(tray.x,tray.y);c.scale(-k*aspect,k);c.translate(-758,-566);
       c.beginPath();c.moveTo(208,434);c.lineTo(1024,434);c.lineTo(1024,684);
       c.lineTo(470,684);c.lineTo(405,652);c.lineTo(325,644);c.lineTo(245,615);
-      c.closePath();c.clip();c.drawImage(waiter,0,0);c.restore()
+      c.closePath();c.clip();c.drawImage(art.waiter,0,0,1024,1536);c.restore()
     }
   }
   function splash(t,point,behind=false){
@@ -364,7 +398,8 @@ function makeSlideScene(canvas){
         c.beginPath();c.moveTo(80,320);c.lineTo(260,363);c.lineTo(330,350);
         c.lineTo(365,270);c.lineTo(724,270);c.lineTo(724,724);c.lineTo(80,724);c.clip()
       }
-      c.drawImage(hand,step*724,0,724,724,0,0,724,724);
+      if(step)c.drawImage(effects.throw,...GameSprites.rect('slide/throw',step-1),0,0,724,724);
+      else c.drawImage(art.hand,0,0,724,724);
       c.restore()
     }
     paint(false);
@@ -400,18 +435,27 @@ function makeSlideScene(canvas){
       emptyGlass(id,p,true)
     })
   }
+  // При постоянном трении пройденный путь растёт по параболе.
+  // При перелёте стакан пересекает край с ненулевой скоростью.
+  function sliding(origin,landing,t,shot){
+    const fraction=shot.fraction??(shot.kind==='break'?Slide.edge/shot.distance:1);
+    const elapsed=unit(t)*(1-Math.sqrt(1-fraction));
+    return between(origin,landing,elapsed*(2-elapsed)/fraction)
+  }
   function draw(s,motion,pull=0,side=0){
     c.setTransform(canvas.width/1672,0,0,canvas.height/845,0,-96*canvas.height/845);
-    c.drawImage(bar,0,0);
+    c.drawImage(art.bar,0,0);
     const shot=s.pending,{id}=s.guests[s.target];
-    const origin=shot?.origin||Slide.handAt(side);
+    const origin=shot?.origin||Slide.handAt(side,s.target);
     const t=motion?.t??0;
     const after=t-1;
-    const broken=shot?.kind==='break',wrong=shot?.kind==='wrong'||shot?.kind==='busy';
+    const broken=shot?.kind==='break',wrong=shot?.kind==='wrong';
     const collision=shot?.kind==='collision';
+    const guestGlass=collision&&shot.slot===-1;
     const leavingAfterWait=shot?.waitPenalty!=null&&after>=.92;
     const landing=shot&&(shot.landing??stop(shot));
-    const returning=shot&&!broken&&!collision&&shot.kind!=='hit';
+    let p=shot&&sliding(origin,landing,t,shot);
+    const returning=guestGlass||wrong||shot?.kind==='miss';
     const serviceRun=motion?.route&&service(motion);
     let tray=serviceRun?serviceRun.tray:standby;
     if(broken){
@@ -430,10 +474,7 @@ function makeSlideScene(canvas){
     if(s.waiterPose&&!serviceRun&&!needed)restingServer(s.waiterPose);
     else if(away<1)server({...tray,x:tray.x+560*away,y:tray.y-6*Math.abs(Math.sin(away*2*Math.PI))},mood,broken&&after>.2);
     if(serviceRun?.exit>.62)server({...standby,x:standby.x+560*(1-ease((serviceRun.exit-.62)/.38))},mood,false);
-    const catching=shot?.kind==='hit'&&t>=.66&&after<.59;
-    const retract=ease((after-.12)/.55);
-    const caught=catching&&between(landing,drinkAt(s.target),retract);
-    if(catching)caught.y-=Math.sin(retract*Math.PI)*places[s.target][2]*.20;
+    const catching=shot?.kind==='hit'&&t>=.66&&after<.67;
     for(let i=3;i>=0;i--){
       const g=s.guests[i],change=motion?.changes?.find(a=>a.i===i);
       const row=(motion?.rows||s.empties)[i];
@@ -460,15 +501,21 @@ function makeSlideScene(canvas){
       const request=g.waited===Slide.patience-1?'warning':g.waited?'waiting':'wave';
       const pose=upset||(leavingAfterWait&&i===s.target)?'angry':rejects?(after<.42?'wow':after<.91?'push':'idle'):
         sipping?'sip':(i===s.target||queued)&&!s.end&&!serviceRun&&after<0?request:'idle';
-      if(catching&&i===s.target)patron(g.id,i,'push',ease((t-.66)/.34),caught);
-      else if(serviceRun?.seat===i&&serviceRun.phase>.16&&serviceRun.phase<.77)
+      if(catching&&i===s.target){
+        const retract=ease((after-.12)/.55),lift=Math.sin(retract*Math.PI);
+        const caught=after<0?p:between(landing,drinkAt(i),retract);
+        caught.y-=lift*places[i][2]*.10;
+        // Рисуем пальцы поверх стакана уже при сближении.
+        glass(id,caught);
+        takeOrder(id,i,caught,ease((t-.66)/.34),lift)
+      }else if(serviceRun?.seat===i&&serviceRun.phase>.16&&serviceRun.phase<.77)
         patron(g.id,i,'push',ease((serviceRun.phase-.16)*3.3));
       else patron(g.id,i,pose,ease((after-.42)*4));
       drawEmpties();
       if(finished){
         // Ставим пустой стакан сразу после последнего глотка.
         emptyGlass(g.id,between(drinkAt(i),emptyAt(i,row.length),ease((t-.87)/.42)))
-      }else if(g.sips&&!sipping){
+      }else if(g.sips&&!sipping&&!(upset&&guestGlass)){
         glass(g.id,drinkAt(i))
       }
       if(g.hits&&!upset){
@@ -487,15 +534,14 @@ function makeSlideScene(canvas){
       return
     }
     if(t<.35)drawHand(id,origin,t<.12?1:2,Math.max(0,t-.11)*1250);
-    // При постоянном трении пройденный путь растёт по параболе.
-    // При перелёте стакан пересекает край с ненулевой скоростью.
-    const fraction=shot.fraction??(broken?Slide.edge/shot.distance:1);
-    const elapsed=unit(t)*(1-Math.sqrt(1-fraction));
-    const progress=elapsed*(2-elapsed)/fraction;
-    let p=between(origin,landing,progress);
+    if(returning){
+      p=between(p,tray,ease((after-(wrong?.49:.18))/.56));
+      if(after>1.09)p.y-=ease((after-1.09)*2.6)*10
+    }
     if(collision&&after>=0){
       const [x,y,h]=places[shot.seat];
-      splash(after*1.35,landing);
+      if(guestGlass)glass(id,p);
+      splash(after*1.35,guestGlass?drinkAt(shot.seat):landing);
       if(!leavingAfterWait)bubble(x+95,y-h-40,shot.leaves?'Всё, ухожу!':
         shot.waitPenalty!=null&&shot.seat===s.target?'Хватит!':'Ещё раз — уйду!')
     }else if(broken&&after>=0){
@@ -506,19 +552,15 @@ function makeSlideScene(canvas){
       splash((after-.16)*1.4,landing,true);
       if(after>.35&&!leavingAfterWait)bubble(1190,240,['Ну вот…','Опять?!','Да сколько можно!'][mood-1])
     }else{
-      if(returning){
-        if(wrong&&after>=0&&after<.88){
-          const [x,y,h]=places[shot.seat];
-          bubble(x+95,y-h-40,shot.kind==='busy'?'У меня уже есть!':'Не моё!')
-        }
-        p=between(p,tray,ease((after-(wrong?.49:.18))/.56));
-        if(after>1.09)p.y-=ease((after-1.09)*2.6)*10
-      }else if(after>0){
+      if(wrong&&after>=0&&after<.88){
+        const [x,y,h]=places[shot.seat];
+        bubble(x+95,y-h-40,'Не моё!')
+      }else if(shot.kind==='hit'&&after>0){
         const [x,y,h]=places[s.target];
-        p=caught||drinkAt(s.target);
-        bubble(s.target>=2?x+307:x+90,y-h-40,shot.perfect?'В точку!':'Спасибо!')
+        p=drinkAt(s.target);
+        bubble(s.target>=2?landing.x+171:x+90,y-h-40,shot.perfect?'В точку!':'Спасибо!')
       }
-      glass(id,p)
+      if(!catching)glass(id,p)
     }
     if(leavingAfterWait){
       const [x,y,h]=places[s.target];
@@ -531,5 +573,5 @@ function makeSlideScene(canvas){
     canvas.height=Math.round(canvas.clientHeight*ratio);
     aspect=Math.max(.76,Math.min(1.13,1672*canvas.height/(845*canvas.width)))
   }
-  return {ready,loadHero,resize,draw,orderAt}
+  return {ready,prepare,resize,draw,orderAt}
 }

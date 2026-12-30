@@ -8,7 +8,8 @@ const Art=(()=>{
   const tileW=96,tileH=70,left=30,top=140;
   const X=p=>left+(p%15+.5)*tileW,Y=p=>top+(Math.floor(p/15)+.5)*tileH;
   const mix=(a,b,t)=>a+(b-a)*t;
-  const images={},frames={};
+  const frames={};
+  let roomImage,heroFrames={};
   const green='#ccff61',gold='#ffd050',red='#ff5a47',pink='#ff8aff';
   function rect(c,x,y,w,h,r,fill,edge,width=2){
     c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();
@@ -30,12 +31,24 @@ const Art=(()=>{
     if(damage)return Scoreboard.damage(c,str,x,y,size,border);
     if(border)c.strokeText(str,x,y);c.fillText(str,x,y);
   }
-  function frame(id,img,x,y,w,h){
+  function cut(image,x,y,w,h){
     const f=document.createElement('canvas');
-    f.width=w;f.height=h;f.getContext('2d').drawImage(images[img],x,y,w,h,0,0,w,h);
-    frames[id]=f;
+    f.width=w;f.height=h;f.getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);
+    return f
   }
-  async function loadHero(hero){
+  async function loadHero(hero,stage=apply=>apply()){
+    const images={},next={};
+    const frame=(id,img,...box)=>{
+      const key='maze/'+(img==='carry'?'Заказ':Club.heroes[hero]);
+      next[id]=cut(images[img],...GameSprites.scaled(key,...box))
+    };
+    await prepareHero(hero,images,next,frame);
+    stage(()=>{
+      for(const frame of Object.values(heroFrames))if(frame instanceof HTMLCanvasElement)GameLoader.releaseCanvas(frame);
+      heroFrames=next
+    })
+  }
+  async function prepareHero(hero,images,next,frame){
     // У Вовы два отдельных листа. У остальных героев шаг и заказ на одном листе.
     const sheets=[
       ['Динарыч',[190,540,910,1268],[3,355,717,1085]],
@@ -44,8 +57,8 @@ const Art=(()=>{
     ];
     const name=Club.heroes[hero];
     if(!hero){
-      await Promise.all([GameLoader.image(images,'walk',Characters.url('Вова/Лабиринт')),
-        GameLoader.image(images,'carry',Characters.url('Вова/Заказ'))]);
+      await Promise.all([GameLoader.image(images,'walk',GameSprites.url('maze/Вова')),
+        GameLoader.image(images,'carry',GameSprites.url('maze/Заказ'))]);
       for(let i=0;i<4;i++){
         const x=[192,542,900,1252][i];
         for(const set of ['walk','carry']){
@@ -57,8 +70,8 @@ const Art=(()=>{
       return
     }
     const sheet=sheets.find(([who])=>who===name);
-    if(!sheet)return GameLoader.image(frames,name,Characters.url(name+'/Портрет'));
-    await GameLoader.image(images,name,Characters.url(name+'/Лабиринт'));
+    if(!sheet)return GameLoader.image(next,name,Characters.url(name+'/Портрет'));
+    await GameLoader.image(images,name,GameSprites.url('maze/'+name));
     const [,centers,rows]=sheet;
     for(const [row,view] of ['down','side','up'].entries()){
       centers.forEach((x,i)=>{
@@ -68,13 +81,12 @@ const Art=(()=>{
     }
   }
   async function load(){
-    const files=['room','props','npc','booths','faces','Официант','Круглые-столы','Диваны','Гопник','Вонючка'];
-    const people={npc:'Гости/Патрули',faces:'Баревич/Эмоции',
-      Официант:'Официант/Движение',Гопник:'Гопник/Движение',Вонючка:'Вонючка/Движение'};
-    await Promise.all([loadHero(Club.load().hero),...files.map(name=>{
-      const src=people[name]?Characters.url(people[name]):'../../assets/'+(name==='Круглые-столы'?'maze/':'hall/')+name+'.webp';
-      return GameLoader.image(images,name,src)
-    })]);
+    const files={...Compact.hall,faces:'characters/Баревич/Эмоции','Круглые-столы':'maze/Круглые-столы'};
+    const images={};
+    await Promise.all([loadHero(Club.load().hero),GameLoader.image(images,'room','../../assets/hall/room.webp'),
+      ...Object.entries(files).map(([name,key])=>GameLoader.image(images,name,name==='npc'?GameSprites.url('hall/dance'):Compact.url(key)))]);
+    roomImage=images.room;
+    const frame=(id,img,...box)=>{frames[id]=cut(images[img],...Compact.rect(files[img],...box))};
     const props=[[22,26,478,272],[530,26,474,272],[1039,26,478,272],
       [103,327,312,328],[593,308,337,391],[1146,302,236,398],
       [180,684,163,334],[588,704,336,318],[1090,704,337,318]];
@@ -89,11 +101,11 @@ const Art=(()=>{
       frame('waiter'+i,'Официант',[360,1010,1700][i]-300,0,600,724);
       frame('gopnik'+i,'Гопник',[365,1028,1743][i]-300,0,600,724);
       frame('stink'+i,'Вонючка',724*i,0,724,724);
-      frame('dance'+i,'npc',i*505+31,503,462,521);
+      frames['dance'+i]=cut(images.npc,...GameSprites.rect('hall/dance',i));
     }
   }
   function sprite(c,key,x,y,h,w=0,flip=false,glow=''){
-    const f=frames[key];if(!w)w=h*f.width/f.height;
+    const f=frames[key]||heroFrames[key];if(!w)w=h*f.width/f.height;
     c.save();c.translate(x,y);if(flip)c.scale(-1,1);
     if(glow){c.shadowColor=glow;c.shadowBlur=10}
     c.imageSmoothingQuality='high';
@@ -118,8 +130,8 @@ const Art=(()=>{
   }
   function prepare(s){
     const r=Maze.rooms[s.index],c=floor;
-    c.drawImage(images.room,0,20,1586,219,0,0,1500,140);
-    c.drawImage(images.room,0,239,1586,753,0,140,1500,640);
+    c.drawImage(roomImage,0,20,1586,219,0,0,1500,140);
+    c.drawImage(roomImage,0,239,1586,753,0,140,1500,640);
     const tint=['#200c0a55','#29103265','#17071177'][s.index];
     rect(c,0,140,1500,640,0,tint);
     for(const x of [70,740,1430])halo(c,x,440,440,['#ff8b1033','#cf36fd33','#0897a844'][s.index]);

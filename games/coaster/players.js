@@ -13,9 +13,14 @@ function makePlayers(c){
     [[433,295],[433,296],[466,296],[465,296],[433,296],[466,296]],
     [[432,293],[434,293],[468,293],[466,293],[434,293],[466,293]]
   ];
-  const sheets=[];
-  function load(i){
-    return GameLoader.image(sheets,i,Characters.url(Club.coaster.names[i]+'/Дуэль'))
+  const sheets={};
+  function load(hero,rival,stage){
+    const files={};
+    for(const i of [hero,rival])if(i!==undefined){
+      const name=Club.coaster.names[i];
+      files[i]=reduced.matches?GameSprites.url('coaster/'+name):Characters.url(name+'/Дуэль')
+    }
+    return GameLoader.bundle(sheets,files,stage)
   }
 
   let winner,reaction;
@@ -98,7 +103,10 @@ function makePlayers(c){
   const scales=[.81,.9];
   function draw(s,i,reduced,{x,y}){
     if(!sheets[i?s.rival:s.hero])return false;
-    const hero=i?s.rival:s.hero,frame=pose(s,i,reduced),[gx,gy]=grips[hero][frame];
+    const hero=i?s.rival:s.hero,sheet=sheets[hero];
+    // При изменении системной настройки продолжаем показывать готовые кадры.
+    const short=sheet.width===sheet.height;
+    const frame=pose(s,i,reduced||short),[gx,gy]=grips[hero][frame];
     // Только Динарыч на исходном листе смотрит влево.
     const facing=+(hero===1);
     c.save();
@@ -114,7 +122,9 @@ function makePlayers(c){
     c.clip(mask);
     c.beginPath();c.ellipse(facing?430:80,491,75,14,0,0,Math.PI*2);
     c.fillStyle='#16080499';c.fill();
-    c.drawImage(sheets[hero],frame%3*512,Math.floor(frame/3)*512,512,512,0,0,512,512);
+    const box=short?GameSprites.rect('coaster/'+Club.coaster.names[hero],frame<2?frame:frame-2):
+      [frame%3*512,Math.floor(frame/3)*512,512,512];
+    c.drawImage(sheet,...box,0,0,512,512);
     c.restore();
     return true;
   }

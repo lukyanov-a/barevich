@@ -134,8 +134,8 @@ function drawTower(g,{tap,axis},i){
   const spout=$('spout');
   g.scale(unit,unit);
   g.translate(-270,-1165);
-  g.drawImage(spout,590,0,664,1254,590,0,664,1254);
-  g.drawImage(spout,0,683,590,571,0,683,590,571);
+  g.drawImage(spout,...Compact.rect('shift/spout',590,0,664,1254),590,0,664,1254);
+  g.drawImage(spout,...Compact.rect('shift/spout',0,683,590,571),0,683,590,571);
   g.restore();
 }
 const closedAngle=.48;
@@ -148,7 +148,7 @@ function drawLever(g,{tap,axis},i,pull){
   g.scale(-scale,scale);
   g.translate(425-270,695-1165);
   g.rotate(leverAngle(pull));
-  g.drawImage($('spout'),0,0,590,688,-425,-695,590,688);
+  g.drawImage($('spout'),...Compact.rect('shift/spout',0,0,590,688),-425,-695,590,688);
   g.restore();
 }
 // Открытие, удержание и возврат. Уровень в кружке — интеграл расхода.
@@ -214,8 +214,8 @@ function doorway(g,open){
   if(open)rect(g,'#301407',-span,0,7*depth,h);
   g.restore();
 }
-function prepareRoom(){
-  prepareGuests();
+function prepareRoom(images,names){
+  prepareGuests(images,names);
   const g=room.getContext('2d');
   const hall=$('hall');
   g.drawImage(hall,0,0,room.width,room.height);
@@ -316,22 +316,8 @@ const figures={
 // Рисуем маску и тень один раз. Поля оставляют место для поднятых рук.
 const guestArt={},surprisedGuests={};
 const anchorX=124,anchorY=196;
-// Высота гостя и кадры [левый край, правый край, макушка, опора рук].
-// На отдельных листах перед тремя эмоциями есть и спокойная поза.
-const poses={
-  'Динарыч':             [160,[30,426,10,317],[465,845,12,317],[888,1278,10,319],[28,434,322,637]],
-  'Серёжа':              [144,[30,420,643,917],[460,842,643,915],[893,1273,643,918],[10,426,920,1200]],
-  'Лена':                [145,[19,433,2,311],[440,850,2,311],[874,1290,2,311],[15,433,314,618]],
-  'Герман':              [148,[10,430,622,925],[437,853,622,925],[878,1302,622,925],[4,432,927,1200]],
-  'Виталя':              [148,[14,434,2,329],[450,866,2,329],[882,1302,2,329],[6,432,331,651]],
-  'Толя':                [139,[10,434,654,943],[441,859,654,943],[882,1302,654,943],[5,426,945,1200]],
-  'Баревич':             [145,[791,1183,135,446],[790,1190,121,463],[791,1188,131,466]],
-  'Вова':                [157,[52,515,79,432],[575,1031,100,430],[1114,1550,104,431],[45,493,596,922]],
-  'Гостья':              [129,[409,791,581,890],[419,790,550,903],[408,792,574,909]],
-  'Гостья в фиолетовом': [140,[791,1175,581,894],[790,1182,557,909],[792,1167,579,910]],
-  'Байкер':              [154,[1175,1586,571,895],[1182,1585,554,912],[1167,1586,571,909]]
-};
-function preparePose(name,image,level){
+const {poses,drinkPoses}=GuestSprites;
+function preparePose(name,image,level,rect){
   const [height,...frames]=poses[name];
   const surprised=level==='surprised';
   const [left,right,crown,base]=surprised?[0,image.width,0,image.height]:frames[level];
@@ -345,26 +331,12 @@ function preparePose(name,image,level){
   g.scale(2,2);
   g.shadowColor='#0e0504ca';g.shadowBlur=10;g.shadowOffsetY=6;
   const w=(right-left)*scale,h=(base+pad-top)*scale;
-  g.drawImage(image,left,top,right-left,base+pad-top,
+  g.drawImage(image,...(rect||[left,top,right-left,base+pad-top]),
     anchorX-w/2,anchorY+6-h,w,h);
   return frame;
 }
-// В руке и у губ. Края кадра, макушка, опора, центры ободка и дна, внутренний радиус.
-const drinkPoses={
-  'Динарыч':             [[466,852,322,634,696,511,696,578,26],[884,1284,322,632,1113,433,1135,490,23]],
-  'Серёжа':              [[456,848,922,1195,689,1079,689,1144,25],[882,1276,923,1195,1103,1011,1127,1065,23]],
-  'Лена':                [[440,860,314,618,694,505,694,574,28],[871,1293,315,618,1122,430,1146,489,24]],
-  'Герман':              [[440,866,928,1200,689,1108,689,1175,28],[875,1309,928,1200,1115,1048,1141,1107,24]],
-  'Виталя':              [[445,869,333,651,690,520,690,595,29],[880,1308,333,651,1125,442,1150,514,26]],
-  'Толя':                [[446,858,946,1199,688,1104,688,1170,28],[886,1304,946,1199,1123,1049,1148,1110,24]],
-  'Баревич':             [[629,944,22,316,818,192,818,260,25],[630,945,339,626,817,431,838,488,23]],
-  'Вова':                [[580,1016,580,915,852,760,852,844,30],[1117,1551,579,916,1374,687,1402,751,27]],
-  'Гостья':              [[324,633,641,933,522,810,522,877,25],[324,631,954,1243,513,1061,537,1115,23]],
-  'Гостья в фиолетовом': [[633,932,653,933,830,810,830,877,25],[631,928,965,1243,809,1061,833,1115,23]],
-  'Байкер':              [[932,1261,649,933,1138,810,1138,877,25],[928,1261,960,1243,1124,1049,1147,1107,23]]
-};
 const drinkArt={};
-function prepareDrink(name,image,[left,right,crown,base,rx,ry,bx,by,r]){
+function prepareDrink(name,image,[left,right,crown,base,rx,ry,bx,by,r],rect){
   const hold=drinkPoses[name][0];
   const scale=poses[name][0]/(hold[3]-hold[2]);
   const frame=document.createElement('canvas');
@@ -373,19 +345,22 @@ function prepareDrink(name,image,[left,right,crown,base,rx,ry,bx,by,r]){
   const dx=(bx-cx)*scale,dy=(by-base)*scale;
   const angle=-Math.atan2(bx-rx,by-ry);
   const sx=scale*r/16.5,sy=scale*Math.hypot(bx-rx,by-ry)/45;
-  // В каждой позе ободок и дно привязаны к исходному хвату.
+  // Подложка с гостем не меняется. При глотке перерисовываем только бокал.
+  const body=document.createElement('canvas');
+  body.width=frame.width;body.height=frame.height;
+  const bg=pen(body);
+  bg.translate(anchorX,anchorY);
+  bg.shadowColor='#0e0504ca';bg.shadowBlur=10;bg.shadowOffsetY=6;
+  bg.scale(scale,scale);
+  bg.drawImage(image,...rect,
+    left-cx,crown-1-base,right-left,base-crown+2);
   let lastLevel;
   function paint(level){
     if(level===lastLevel)return frame;
     g.clearRect(0,0,frame.width/2,frame.height/2);
+    g.drawImage(body,0,0,frame.width/2,frame.height/2);
     g.save();
     g.translate(anchorX,anchorY);
-    g.save();
-    g.shadowColor='#0e0504ca';g.shadowBlur=10;g.shadowOffsetY=6;
-    g.scale(scale,scale);
-    g.drawImage(image,left,crown-1,right-left,base-crown+2,
-      left-cx,crown-1-base,right-left,base-crown+2);
-    g.restore();
     g.translate(dx,dy);
     g.rotate(angle);
     // При глотке видно нижнюю грань дна. Ободок остаётся у губ.
@@ -398,17 +373,19 @@ function prepareDrink(name,image,[left,right,crown,base,rx,ry,bx,by,r]){
     lastLevel=level;
     return frame;
   }
-  return {paint,dx,dy:dy+6*sy,scale:sx};
+  function release(){GameLoader.releaseCanvas(frame);GameLoader.releaseCanvas(body)}
+  return {paint,release,dx,dy:dy+6*sy,scale:sx};
 }
 function grip(p,i,x){
   const {axis,guestScale}=stations[i],hold=drinkArt[p.who][0];
   return {x:x+hold.dx*guestScale,y:axis-10+hold.dy*guestScale,scale:hold.scale*guestScale};
 }
-function prepareGuests(){
+function prepareGuests(images,names){
   for(const name of patrons){
     const sprite=GameUI.surprised(name);
     if(sprite)surprisedGuests[name]=preparePose(name,sprite,'surprised');
   }
+  GameUI.releaseReactions();
   for(const [name,x] of Object.entries({'Гостья':0,'Гостья в фиолетовом':256,'Байкер':512})){
     const [cx,cy,outline]=figures[name];
     const sheet=document.createElement('canvas');
@@ -428,18 +405,23 @@ function prepareGuests(){
     g.stroke(mask);
     g.clip(mask,'evenodd');
     g.drawImage(fixtures,x,0,248,220,cx-anchorX,cy-anchorY,248,220);
-    const frames=[sheet,...angerSheets.map((image,i)=>preparePose(name,image,i))];
-    guestArt[name]=frames;
+    guestArt[name]=[sheet]
   }
-  const sheets={'Динарыч':$('duoGuest'),'Серёжа':$('duoGuest'),'Вова':$('vovaGuest'),
-    'Лена':$('guests0'),'Герман':$('guests0'),'Виталя':$('guests2'),'Толя':$('guests2')};
-  for(const [name,sheet] of Object.entries(sheets)){
-    guestArt[name]=moods.map((_,i)=>preparePose(name,sheet,i));
+  for(const name of names){
+    const guest=makeGuest(name,images);
+    guestArt[name]=guest.frames;
+    drinkArt[name]=guest.drinks
   }
-  for(const [name,frames] of Object.entries(drinkPoses)){
-    const image=sheets[name]||$('drinkSheet');
-    drinkArt[name]=frames.map(pose=>prepareDrink(name,image,pose));
+}
+function makeGuest(name,images){
+  const idle=GuestSprites.key(name,'idle'),moods=GuestSprites.key(name,'moods'),drink=GuestSprites.key(name,'drink');
+  const frames=guestArt[name]??[preparePose(name,images[idle],0,GuestSprites.rect(idle))];
+  for(let i=0;i<3;i++){
+    const level=poses[name].length===5?i+1:i;
+    frames.push(preparePose(name,images[moods],level,GuestSprites.rect(moods,i)))
   }
+  const drinks=drinkPoses[name].map((pose,i)=>prepareDrink(name,images[drink],pose,GuestSprites.rect(drink,i)));
+  return {frames,drinks}
 }
 function guestFrame(p,sipping=false,level=1-p.drunk/p.sips){
   if(p.upset && p.phase!=='order' && !sipping)return guestArt[p.who][anger(p)];
@@ -540,7 +522,7 @@ function walkingBartender(tap,axis){
     const scale=.46+.01*barRow;
     return person(ctx,game.hero,tap+35+195*scale,axis-30+496*scale,840*scale)
   }
-  const [id,row,centers]=walkPoses[game.hero], sheet=$(id);
+  const [id,row,centers]=walkPoses[game.hero], sheet=bartenderArt[id];
   const h=sheet.naturalHeight/2, w=h*.6;
   const y=(id==='walkVova'?Math.floor(stride/3):row)*h;
   const scale=.46+.01*barRow;
@@ -606,7 +588,7 @@ function bartender(tap,axis,pull,armOnly=false) {
     return
   }
   const [id,left,right,grip,handY,size,lean=0]=pourPose[game.hero];
-  const image=$(id);
+  const image=bartenderArt[id];
   ctx.save();
   ctx.translate(tap+35,axis-30);
   ctx.scale(scale,scale);
@@ -933,7 +915,8 @@ function heckler(visit,t){
   const scale=.33+.063*enter;
   ctx.scale(leaving?-scale:scale,scale);
   glow(ctx,0,-350,345,stink?'#b4fc4155':'#54caff55');
-  ctx.drawImage($(visit.who),x,0,w,724,-w/2,-724,w,724);
+  const key=stink?'characters/Вонючка/Стоя':'characters/Гопник/Движение';
+  ctx.drawImage($(visit.who),...Compact.rect(key,x,0,w,724),-w/2,-724,w,724);
   ctx.restore();
 }
 // Точка привязки спрайта — центр подноса на высоте столешницы.
@@ -973,11 +956,11 @@ function waiter(before,pickups,t,state,chasing){
     ctx.lineTo(381,202);ctx.lineTo(453,305);ctx.lineTo(470,268);
     ctx.lineTo(1024,268);ctx.lineTo(1024,1536);ctx.lineTo(0,1536);
     ctx.clip();
-    ctx.drawImage($('waiter'),0,0);
+    ctx.drawImage($('waiter'),0,0,1024,1536);
     ctx.restore();
     const faces=$('waiterFaces'),cell=faces.naturalHeight;
     ctx.drawImage(faces,(state.waiterAnger-1)*cell,0,cell,cell,321,7,320,320);
-  }else ctx.drawImage($('waiter'),0,0);
+  }else ctx.drawImage($('waiter'),0,0,1024,1536);
   ctx.restore();
   waiterReaction(x,y,state,chasing);
   const slot=(n,count)=>count===1?0:n*37-18;
@@ -1337,12 +1320,13 @@ function animate(before,events) {
 
 // Маски нужны для запуска с диска. Пиксели внешних изображений браузер читать не разрешает.
 const hitMasks=new WeakMap();
-async function prepareHits(){
+async function prepareHits(guests){
   const bytes=Uint8Array.from(atob(guestMasks),c=>c.charCodeAt(0));
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   const poses=await new Response(stream).json();
-  for(const name of patrons){
-    const frames=[...guestArt[name],...drinkArt[name].map(d=>d.paint(1))];
+  for(const name of Object.keys(guests||guestArt)){
+    const guest=guests?.[name]||{frames:guestArt[name],drinks:drinkArt[name]};
+    const frames=[...guest.frames,...guest.drinks.map(d=>d.paint(1))];
     frames.forEach((frame,i)=>hitMasks.set(frame,poses[name][i]))
   }
 }

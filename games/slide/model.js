@@ -14,9 +14,21 @@ const Slide=(()=>{
   const angerAfterBreak=s=>Math.min(3,s.waiterAnger+1);
   // Координаты на фоне 1672 × 941. У каждого места есть бирдекель и свой стакан.
   const places=[[161,726,425,493],[407,559,314,645],[585,466,246,778],[713,407,195,878]];
-  const end={x:890,y:359,h:87},home={x:933,y:858,h:332};
-  const handRange=330;
-  const handAt=side=>({...home,x:home.x+handRange*side});
+  const end={x:952,y:359,h:87},home={x:330,y:912,h:332};
+  const handRange=330,leftEdge=145;
+  const handCenter=target=>target?mark(target).x:home.x;
+  // Первые два шага влево сохраняют точность у заказа. За два следующих
+  // рука доходит до края перед первым гостем с любого места.
+  function handAt(side,target){
+    const center=handCenter(target),mid=center-handRange/2;
+    const x=side>=-.5?center+side*handRange:leftEdge+(side+1)*2*(mid-leftEdge);
+    return {...home,x}
+  }
+  function handSide(x,target){
+    const center=handCenter(target),mid=center-handRange/2;
+    const side=x>=mid?(x-center)/handRange:(x-leftEdge)/(2*(mid-leftEdge))-1;
+    return Math.max(-1,Math.min(1,side))
+  }
   function mark(i,count=0){
     const [,y,h,x]=places[i];
     // По мере накопления посуды гость перехватывает подачу чуть правее.
@@ -25,12 +37,12 @@ const Slide=(()=>{
   }
   function drinkAt(i){
     const [x,y,h]=places[i];
-    return {x:x+.41*h,y:y+8,h:h*.38}
+    return {x:x+.37*h,y:y+8,h:h*.38}
   }
   // Между заказами минимум два глотка. За 13 подач на одном месте
   // успевают допить до четырёх стаканов. Все донышки в левой половине.
   // Третье число задаёт сдвиг у дальнего, самого узкого места.
-  const slots=[[.24,.13],[.70,-.035,.75],[.81,.085,.765],[.50,.125]];
+  const slots=[[.16,.13],[.70,-.035,.75],[.69,.095,.765],[.50,.125]];
   function emptyAt(i,slot){
     const [x,y,h]=places[i], [dx,dy,far=dx]=slots[slot];
     const offset=i===3?far:dx;
@@ -95,6 +107,12 @@ const Slide=(()=>{
     const seat=s.guests.find(g=>g.id===s.hero);
     if(seat)seat.id=profile.slide.hero;
     if(!saved.queue)orders(s,rng);
+    // В старом сохранении подача пьющему гостю ещё могла уйти без удара.
+    if(s.pending?.kind==='busy'){
+      const {force,origin}=s.pending;
+      s.pending=null;
+      launch(s,force,origin?handSide(origin.x,s.target):0)
+    }
     return s
   }
   // Длина хода в долях высоты поля. Скорость берём за последние 110 мс
@@ -134,9 +152,9 @@ const Slide=(()=>{
     return {center:seats[i]+effort(s),radius}
   }
   const distances=[0,...seats,edge];
-  function stop({distance,seat},rows){
+  function stop({distance,seat},rows,start=home){
     if(distance>=edge)return end;
-    const position=i=>i<0?home:i===seats.length?end:mark(i,rows?.[i].length);
+    const position=i=>i<0?start:i===seats.length?end:mark(i,rows?.[i].length);
     if(seat>=0)return position(seat);
     const n=distances.findIndex(d=>d>=distance);
     return between(position(n-2),position(n-1),(distance-distances[n-1])/(distances[n]-distances[n-1]))
@@ -156,19 +174,22 @@ const Slide=(()=>{
   }
   function aim(s,force,side=0){
     side=Math.max(-1,Math.min(1,side));
-    const origin=handAt(side);
+    const origin=handAt(side,s.target);
     const shift=effort(s);
     const distance=force<seats[0]+shift?force*seats[0]/(seats[0]+shift):force-shift;
     const seat=seats.findIndex((_,i)=>{
       const {center,radius}=band(s,i);
       return Math.abs(force-center)<=radius
     });
-    // Пустая посуда сдвигает бирдекель, но не направляет бросок за игрока.
-    const point=stop({distance,seat});
-    // У правого края гость ограничен длиной руки.
-    const drift=side*(point.h/home.h)*handRange;
-    const reach=seat>=0?places[seat][0]+places[seat][2]*1.3:Infinity;
-    const landing={...point,x:Math.min(reach,point.x+drift)};
+    // Недолёт остаётся на линии выбранного заказа. Сдвиг влево позволяет
+    // направить стакан к посуде у ближних гостей.
+    const start=handAt(0,s.target);
+    const point=stop({distance,seat},null,start);
+    const towardGuests=Math.min(1,Math.max(0,-side*2));
+    const x=point.x+Math.max(0,start.x-point.x)*(1-towardGuests);
+    const drift=(origin.x-start.x)*(point.h/home.h);
+    // У пьющего гостя целимся в его бокал. Посуда по пути может принять удар раньше.
+    const landing=s.guests[seat]?.sips?drinkAt(seat):{...point,x:Math.max(leftEdge,x+drift)};
     let first=Infinity,victim=-1,slot=-1;
     function check(i,glass,index){
       const t=contact(origin,landing,glass);
@@ -183,8 +204,7 @@ const Slide=(()=>{
       return {kind:'collision',seat:victim,slot,force,distance,origin,landing:between(origin,landing,first),
         fraction:first,leaves,penalty:leaves?Math.min(fine,s.score):0}
     }
-    const kind=distance>=edge?'break':seat===s.target?'hit':seat<0?'miss':
-      s.guests[seat].sips?'busy':'wrong';
+    const kind=distance>=edge?'break':seat===s.target?'hit':seat<0?'miss':'wrong';
     const short=distance<seats[s.target];
     const clutter=s.empties[s.target].length;
     const pad=mark(s.target,clutter);
@@ -207,7 +227,7 @@ const Slide=(()=>{
   function settle(s,rng=Math.random){
     if(!s.pending)return;
     const canLeave=!s.waiterAway&&!s.waiterAnger;
-    const {kind,seat,points,perfect,leaves,penalty,waitPenalty}=s.pending;
+    const {kind,seat,slot,points,perfect,leaves,penalty,waitPenalty}=s.pending;
     s.pending=null;
     s.turn++;
     const changes=[];
@@ -219,7 +239,7 @@ const Slide=(()=>{
       s.visits++
     }
     s.guests.forEach((g,i)=>{
-      // Занятый гость отталкивает чужой стакан и не тратит свой глоток.
+      // Гость в месте удара не делает глоток.
       if(i===seat||!g.sips)return;
       g.sips--;
       if(g.sips)return;
@@ -250,6 +270,8 @@ const Slide=(()=>{
         s.waiterAnger=angerAfterBreak(s)
       }
       if(kind==='collision'){
+        // Слот −1 обозначает недопитый бокал. Осколки не попадают в пустую посуду.
+        if(slot===-1)s.guests[seat].sips=0;
         s.guests[seat].hits++;
         if(leaves){
           s.score-=penalty;s.fines+=penalty;s.offended++;
@@ -272,7 +294,7 @@ const Slide=(()=>{
     }
     return changes
   }
-  return {names,beers,seats,edge,edgeForce,settled,cleanBonus,goal,stock,patience,angerAfterBreak,select,places,home,handAt,handRange,mark,drinkAt,emptyAt,collect,between,stop,
+  return {names,beers,seats,edge,edgeForce,settled,cleanBonus,goal,stock,patience,angerAfterBreak,select,places,home,handAt,handSide,handRange,mark,drinkAt,emptyAt,collect,between,stop,
     start,resume,stroke,band,aim,launch,settle}
 })();
 if(typeof module!=='undefined')module.exports=Slide;

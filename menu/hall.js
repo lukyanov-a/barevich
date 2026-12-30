@@ -55,16 +55,20 @@ function updateCharacter(p){
   profile.firstChild.append(GameUI.coasterPortrait(hero));
   profile.setAttribute('aria-label',profile.title);
 }
-function selectCover(i,p,animate=false){
-  selection=i;
-  preview.innerHTML=feature(p);
-  coverGestures();
-  GameLoader.panel(el('feature').querySelector('.artwork'));
-  document.querySelectorAll('.cover').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
-  GameUI.revealCover(el('list').querySelector('.covers'),animate)
+function selectCover(i,animate=false,focus=false){
+  if(i===selection)return;
+  // Миниатюры остаются в списке. Предыдущую обложку меняем после декодирования новой.
+  return GameLoader.change(index=>GameLoader.preload(Catalog[index].cover),i,index=>{
+    selection=index;
+    preview.innerHTML=feature(Club.load());
+    coverGestures();
+    document.querySelectorAll('.cover').forEach((b,j)=>b.setAttribute('aria-pressed',String(index===j)));
+    GameUI.revealCover(el('list').querySelector('.covers'),animate);
+    if(focus)el('launch').focus({preventScroll:true})
+  })
 }
-function stepCover(delta){
-  selectCover((selection+delta+Catalog.length)%Catalog.length,Club.load(),true)
+function stepCover(delta,focus=false){
+  selectCover((selection+delta+Catalog.length)%Catalog.length,true,focus)
 }
 function listing(p){
   const items=Catalog.map(({id,name,thumb},i)=>
@@ -128,14 +132,13 @@ el('hall').addEventListener('click',e=>{
   if(!b)return;
   if(b.id==='launch')launch();
   if(b.id==='rules')GameUI.help(Catalog[selection],launch);
-  if(b.classList.contains('cover'))selectCover(Catalog.findIndex(({id})=>id===b.dataset.id),Club.load())
+  if(b.classList.contains('cover'))selectCover(Catalog.findIndex(({id})=>id===b.dataset.id))
 });
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
   const step={ArrowUp:-1,ArrowDown:1,ArrowLeft:-1,ArrowRight:1}[e.key];
   if(step){
-    e.preventDefault();stepCover(step);
-    el('launch').focus({preventScroll:true})
+    e.preventDefault();stepCover(step,true)
   }else if(e.key==='Enter'&&document.activeElement===document.body)launch()
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

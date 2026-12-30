@@ -135,7 +135,7 @@ function makeScene(canvas,art){
       const top=196-82*scale+bob;
       c.save();
       c.globalAlpha=Math.min(visibility,8-gap,(gap+1.45)*2);
-      c.drawImage(art[sheet],push>0?0:768,0,768,1024,x-anchor*scale,top,768*scale,1024*scale);
+      c.drawImage(art[guest]||art[sheet],art[guest]||push>0?0:768,0,768,1024,x-anchor*scale,top,768*scale,1024*scale);
       c.restore();
       if(gap>0&&gap<=1&&!state.shield){
         c.save();c.translate(800-push*305,top+scale*115);c.scale(push,1);

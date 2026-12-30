@@ -2,19 +2,20 @@
 
 function makeScene(canvas){
   const c=canvas.getContext('2d');
-  const images=['../../assets/pub/room.webp',Characters.url('Руки/Бирпонг'),Characters.url('Руки/Бирпонг-хват')]
+  const images=['../../assets/pub/room.webp',GameSprites.url('pong/hand'),GameSprites.url('pong/grip')]
     .map(src=>Object.assign(new Image(),{src}));
-  const [room,hand,closedHand]=images,portraits=[],reactions={};
-  async function loadRival(i){
+  const [room,hand,closedHand]=images,rivalArt={};
+  function loadRival(i,stage){
     if(i===undefined)return;
-    const set=i===1?'Динарыч':'Группы';
-    await Promise.all([GameLoader.image(portraits,i,Characters.url(Club.heroes[i]+'/Портрет')),
-      i<4&&GameLoader.image(reactions,set,Characters.url(set+'/Бирпонг'))])
+    const name=Club.heroes[i];
+    const files={portrait:Characters.url(name+'/Портрет'),wow:GameUI.reactionUrl(name)};
+    if(i<4)files.contact=i===1?Compact.url('characters/Динарыч/Бирпонг'):GameSprites.url('pong/'+name);
+    return GameLoader.bundle(rivalArt,files,stage)
   }
   // Левый верхний угол, ширина корпуса и центр лица в исходной позе.
   const poses=[[-225,81,402,0],[-214,85,402,15],[-203,77,400,0],[-119,98,238,-5],
     [-119,98,238,0],[-119,98,238,0],[-119,98,238,0],[-201,80,402,0]];
-  const ready=Promise.all([GameUI.surpriseReady,...images.map(GameLoader.decode)]);
+  const ready=Promise.all(images.map(GameLoader.decode));
   let width,scale=1;
   const mix=(a,b,t)=>a+(b-a)*t;
   function paint(fill,line,weight){
@@ -202,7 +203,7 @@ function makeScene(canvas){
   }
   function opponent(rival,flight){
     if(flight?.side===0&&flight.hit>=0&&flight.t>=1){
-      const sprite=GameUI.surprised(Club.heroes[rival]);
+      const sprite=rivalArt.wow;
       if(sprite){
         const width=267*sprite.width/sprite.height;
         c.drawImage(sprite,-width/2,104,width,267);
@@ -210,15 +211,14 @@ function makeScene(canvas){
       }
     }
     if(!flight?.contact||flight.t<1||rival>=4){
-      const [x,y,w]=poses[rival],image=portraits[rival];
+      const [x,y,w]=poses[rival],image=rivalArt.portrait;
       if(image?.naturalWidth)c.drawImage(image,x,y,w,w*image.naturalHeight/image.naturalWidth);
       return
     }
-    const {Группы:others,Динарыч:reaction}=reactions;
+    const reaction=rivalArt.contact;
     const look=flight.still||flight.t>=1.45;
     if(rival!==1){
-      const col=[0,null,1,2][rival],size=others.naturalWidth/3;
-      c.drawImage(others,col*size,look?size:0,size,size,-134,108,268,268);
+      c.drawImage(reaction,...GameSprites.rect('pong/'+Club.heroes[rival],Number(look)),-134,108,268,268);
       return
     }
     const size=reaction.naturalHeight;

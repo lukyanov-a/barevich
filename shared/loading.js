@@ -58,7 +58,7 @@ const GameLoader=(()=>{
     while(portrait.matches)await new Promise(resolve=>portrait.addEventListener('change',resolve,{once:true}))
   }
 
-  const sources=new Set(),ready=new Set();
+  const sources=new Map();
   let done=0,jobs=1; // Первая задача — запуск страницы.
   function update(){
     if(screen.hidden||screen.classList.contains('failed'))return;
@@ -69,20 +69,23 @@ const GameLoader=(()=>{
     row.lastChild.textContent=done+' / '+total;
     row.firstChild.textContent=done===total?'Подготовка…':'Загрузка…'
   }
-  async function decode(image){
+  // Адрес уже запрошен только в рамках текущего перехода. После выгрузки
+  // браузер сам решает, взять файл из HTTP-кеша или загрузить заново.
+  function decode(image){
     const src=image.src;
-    if(!jobs||ready.has(src)||sources.has(src))return image.decode();
-    sources.add(src);
+    if(!jobs||sources.has(src))return image.decode();
     screen.hidden=false;
+    const pending=image.decode().finally(()=>{
+      // Запоздалый ответ после ошибки не относится к повторной попытке.
+      if(sources.get(src)===pending){done++;update()}
+    });
+    sources.set(src,pending);
     update();
-    try{
-      await image.decode();
-      ready.add(src)
-    }finally{done++;update()}
+    return pending
   }
   function preload(src){
     const url=new URL(src,document.baseURI).href;
-    if(ready.has(url)||sources.has(url))return;
+    if(sources.has(url))return sources.get(url);
     const image=new Image();
     image.src=url;
     return decode(image)
@@ -94,8 +97,26 @@ const GameLoader=(()=>{
     await decode(img);
     cache[key]=img
   }
-  // Один переход может одновременно готовить фон окна, портрет и игровую сцену.
-  // Показываем индикатор только при первом новом изображении.
+  // Готовим следующий набор отдельно. Общие изображения переходят по ссылке.
+  // При запуске публикуем сразу, при смене — вместе с остальными частями сцены.
+  async function bundle(cache,files,stage=apply=>apply()){
+    const next={};
+    await Promise.all(Object.entries(files).map(([key,src])=>{
+      if(cache[key]?.src===new URL(src,document.baseURI).href)next[key]=cache[key];
+      else return image(next,key,src)
+    }));
+    stage(()=>{
+      for(const key of Object.keys(cache))if(!(key in next))delete cache[key];
+      Object.assign(cache,next)
+    })
+  }
+  function releaseCanvas(canvas){
+    canvas.width=canvas.height=0
+  }
+  function clearPanel(root){
+    root.querySelectorAll('canvas').forEach(releaseCanvas);
+    root.replaceChildren()
+  }
   function finish(){
     jobs--;
     if(jobs||screen.classList.contains('failed'))return;
@@ -104,19 +125,24 @@ const GameLoader=(()=>{
     sources.clear();
     done=0
   }
-  async function transition(prepare,apply){
+  async function transition(prepare,apply,retry){
     jobs++;
     try{
       await prepare();
       if(apply)await landscape();
+      retry=null;
       if(!screen.classList.contains('failed'))await apply?.()
-    }catch(error){failed(error)}
+    }catch(error){failed(error,retry)}
     finally{finish()}
   }
   function change(prepare,i,apply){
     if(!screen.hidden)return;
     if(!prepare)return apply(i);
-    return transition(()=>prepare(i),()=>apply(i))
+    const staged=[];
+    return transition(()=>prepare(i,commit=>staged.push(commit)),()=>{
+      for(const commit of staged)commit();
+      return apply(i)
+    },()=>change(prepare,i,apply))
   }
   // Читаем фактические фоны после применения CSS, включая фон для текущего размера экрана.
   function panel(root,selector){
@@ -146,7 +172,7 @@ const GameLoader=(()=>{
   for(const type of ['pointermove','pointerup','contextmenu','wheel']){
     window.addEventListener(type,e=>{if(portrait.matches)block(e)},{capture:true,passive:false})
   }
-  function failed(error){
+  function failed(error,repeat){
     if(screen.classList.contains('failed'))return;
     screen.hidden=false;
     console.error(error);
@@ -156,7 +182,15 @@ const GameLoader=(()=>{
     screen.textContent=home?'Не удалось открыть сборник':'Не удалось загрузить игру';
     const retry=document.createElement('button');
     retry.textContent='Повторить';
-    retry.onclick=()=>location.reload();
+    retry.onclick=()=>{
+      if(!repeat)return location.reload();
+      screen.replaceChildren(title,row,bar);
+      screen.classList.remove('failed');
+      screen.hidden=true;
+      sources.clear();
+      done=0;
+      repeat()
+    };
     screen.append(retry);
     if(!home){
       const back=document.createElement('a');
@@ -187,5 +221,5 @@ const GameLoader=(()=>{
       finish()
     }
   }
-  return {home,run,decode,preload,image,change,transition,panel}
+  return {home,run,decode,preload,image,bundle,change,transition,panel,releaseCanvas,clearPanel}
 })();

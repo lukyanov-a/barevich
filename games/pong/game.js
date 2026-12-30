@@ -242,7 +242,7 @@ GameUI.mount({
   id:'pong',dialog,ready:()=>!!state,hero:()=>state?.hero??Club.load().hero,traits:()=>Club.perks.pong,
   helpNote:()=>choosing()?'Выбери соперника. На карточке указана его точность.':rival()+' · точность '+Pong.accuracy(state)+'%. '+styleOf(state.rival),
   home:choosing,freeze:()=>{panel();return dialog.open},resume,
-  prepareHero:i=>scene.loadRival(GameUI.rivalFor(state,i)),prepareRival:scene.loadRival,
+  prepareHero:(i,stage)=>scene.loadRival(GameUI.rivalFor(state,i),stage),prepareRival:scene.loadRival,
   progress:()=>!state.end&&state.turn>0,restart,change:i=>init(true,GameUI.rivalFor(state,i))
 });
 function initialRival(){

@@ -2,9 +2,9 @@
 // Сцена глазами гостя. Центры предметов совпадают с кнопками в обоих вариантах раскладки.
 function counter(canvas,portrait,motion){
   const g=canvas.getContext('2d');
-  const images=['Стойка','Предметы','Рука','Хват','Бросок','Пакости','Краны'].map(file=>{
-    const im=new Image();im.src=['Рука','Хват','Бросок'].includes(file)?Characters.url('Руки/Пакости/'+file):'../../assets/prank/'+file+'.webp';return im
-  });
+  const images=['../../assets/prank/Стойка.webp',GameSprites.url('prank/props'),
+    GameSprites.url('prank/hands'),GameSprites.url('prank/grip'),GameSprites.url('prank/toss'),
+    '../../assets/prank/Пакости.webp','../../assets/prank/Краны.webp'].map(src=>Object.assign(new Image(),{src}));
   const ready=Promise.all(images.map(GameLoader.decode));
   const [wood,props,hands,grip,toss,extras,wall]=images;
   // Нижние контуры тряпки, кисти и рукава на портретах 460 × 460.
@@ -33,7 +33,7 @@ function counter(canvas,portrait,motion){
   }
   function prop(n,x,y,size,angle=0){
     g.save();g.translate(x,y);g.rotate(angle);
-    g.drawImage(props,n*724,0,724,724,-size/2,-size,size,size);
+    g.drawImage(props,...GameSprites.scaled('prank/props',n*724,0,724,724),-size/2,-size,size,size);
     g.restore()
   }
   function hand(n,x,y,size){
@@ -41,7 +41,7 @@ function counter(canvas,portrait,motion){
     const [sx,sy]=n===1?[.15,.14]:[.116,.081];
     // Нижний край первого предплечья чуть заходит в соседнюю ячейку.
     const inset=n===1?56:0;
-    g.drawImage(hands,n*724+inset,0,724-inset,724,x-size*sx+size*inset/724,y-size*sy,size*(1-inset/724),size)
+    g.drawImage(hands,...GameSprites.rect('prank/hands',n-1),x-size*sx+size*inset/724,y-size*sy,size*(1-inset/724),size)
   }
   function wet(x,y,r,fade){
     g.save();g.translate(x,y);g.scale(r,r*.32);g.globalAlpha=fade;
@@ -60,7 +60,7 @@ function counter(canvas,portrait,motion){
     g.moveTo(-.5,.9);g.quadraticCurveTo(.1,1.54,1.8,1.22);g.stroke();g.restore()
   }
   function nut(x,y,r){
-    g.drawImage(toss,44,70,152,138,x-1.4*r,y-1.27*r,2.8*r,2.54*r)
+    g.drawImage(toss,...GameSprites.rect('prank/toss',0),x-1.4*r,y-1.27*r,2.8*r,2.54*r)
   }
   // Границы шести рисунков на листе. Точка привязки — центр предмета.
   const cuts=[[60,84,394,371],[560,68,390,394],[1011,85,508,380],
@@ -265,7 +265,7 @@ function counter(canvas,portrait,motion){
       const fx=startX+(target-startX)*t,fy=startY+(targetY-startY)*t-arc;
       const reach=Math.max(h*.58,unit*2.5);
       if(!t)hand(2,startX,startY,reach);
-      else if(!flying)g.drawImage(toss,418,0,836,1254,startX-.22*reach,startY-.19*reach+h*.52*t,reach*2/3,reach);
+      else if(!flying)g.drawImage(toss,...GameSprites.rect('prank/toss',1),startX-.22*reach,startY-.19*reach+h*.52*t,reach*2/3,reach);
       if(paperBall)sprite(0,fx,fy,unit*(.53-.26*t),-t*7);
       else sprite(3,fx,fy,disc*(1-.56*t),t*13,.53+.3*wind-.48*Math.sin(t*Math.PI))
     }else if(id==='ice'){
@@ -280,7 +280,7 @@ function counter(canvas,portrait,motion){
       if(p<=.46)hand(1,x,y,reach);
       else{
         // На кадре выпуска орех и раскрытая кисть движутся раздельно.
-        if(!flying)g.drawImage(toss,418,0,836,1254,x-.22*reach,y-.19*reach,reach*2/3,reach);
+        if(!flying)g.drawImage(toss,...GameSprites.rect('prank/toss',1),x-.22*reach,y-.19*reach,reach*2/3,reach);
         const t=clamp((p-.46)/.51);
         const tx=id==='bell'?bx:target;
         const ty=id==='bell'?by-bell*.85:edge-size*.74;

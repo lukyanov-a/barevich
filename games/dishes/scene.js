@@ -3,13 +3,13 @@ function tavern(canvas,buttons){
   const c=canvas.getContext('2d'),art={};
   const view=roomCamera(canvas),layer=$('places'),controls=[...buttons,$('kitchen')];
   const floor=document.createElement('canvas'),bg=floor.getContext('2d');
-  const local={door:'../../assets/hall/entrance.webp',idle:'../../assets/characters/Официант/Посуда.webp',dishes:'../../assets/dishes/Посуда.webp'};
-  const people={npc:'Гости/Патрули',Официант:'Официант/Движение',Гопник:'Гопник/Движение',Вонючка:'Вонючка/Движение'};
-  const ready=Promise.all(['room','booths','props','Диваны','Официант','Гопник','npc','Вонючка',...Object.keys(local)].map(key=>{
-    const img=art[key]=new Image();
-    img.src=people[key]?Characters.url(people[key]):local[key]||'../../assets/hall/'+key+'.webp';
-    return GameLoader.decode(img)
-  }));
+  const files={Диваны:Compact.hall.Диваны,Гопник:Compact.hall.Гопник,idle:'characters/Официант/Посуда'};
+  const area=(key,...box)=>Compact.rect(files[key],...box);
+  const local={room:'../../assets/hall/room.webp',door:'../../assets/hall/entrance.webp',dishes:'../../assets/dishes/Посуда.webp',
+    furniture:GameSprites.url('dishes/furniture'),steps:GameSprites.url('dishes/steps'),
+    npc:GameSprites.url('hall/dance'),Вонючка:GameSprites.url('dishes/odor')};
+  const ready=Promise.all([...Object.keys(files),...Object.keys(local)].map(key=>
+    GameLoader.image(art,key,local[key]||Compact.url(files[key]))));
   function oval(g,x,y,w,h,fill,edge,line=1){
     g.beginPath();g.ellipse(x,y,w,h,0,0,2*Math.PI);
     if(fill){g.fillStyle=fill;g.fill()}
@@ -73,17 +73,15 @@ function tavern(canvas,buttons){
       bg.save();
       bg.shadowColor='#160608';bg.shadowBlur=unit*.1;bg.shadowOffsetY=unit*.05;
       if(key==='F'||key==='B'&&p!==D.barrel){
-        const source=key==='F'?art.booths:art.props;
-        const rect=key==='F'?[528,15,440,434]:[593,308,337,391];
-        bg.drawImage(source,...rect,x-unit*.45,y-dy*.48,unit*.9,dy*.96)
+        bg.drawImage(art.furniture,...GameSprites.rect('dishes/furniture',key==='F'?0:1),x-unit*.45,y-dy*.48,unit*.9,dy*.96)
       }
       if(key==='S'||key==='H'){
         const next=point(p+(key==='S'?D.width:1));
         bg.translate((x+next.x)/2,(y+next.y)/2);
         if(portrait)bg.rotate(Math.PI/2);
         const a=portrait?dy:dx,b=portrait?dx:dy;
-        if(key==='S')bg.drawImage(art.Диваны,sofa[couch++%3]-214,30,428,950,-a*.45,-b*.98,a*.9,b*1.96);
-        else bg.drawImage(art.props,22+(plank++%2)*1017,26,478,272,-a*.99,-b*.45,a*1.98,b*.9)
+        if(key==='S')bg.drawImage(art.Диваны,...area('Диваны',sofa[couch++%3]-214,30,428,950),-a*.45,-b*.98,a*.9,b*1.96);
+        else bg.drawImage(art.furniture,...GameSprites.rect('dishes/furniture',2+plank++%2),-a*.99,-b*.45,a*1.98,b*.9)
       }
       bg.restore()
     }
@@ -156,9 +154,8 @@ function tavern(canvas,buttons){
     g.translate(-260,-790);
     // Положение рук и подноса постоянно. На шаге меняется поза ниже пояса.
     if(frame){
-      const offset=frame===1?0:1340;
-      g.drawImage(art.Официант,offset+120,360,546,362,-98,368,544,422);
-      g.drawImage(art.idle,0,0,1024,717,0,0,527,369)
+      g.drawImage(art.steps,...GameSprites.rect('dishes/steps',frame===1?0:1),-98,368,544,422);
+      g.drawImage(art.idle,...area('idle',0,0,1024,717),0,0,527,369)
     }else g.drawImage(art.idle,0,0,527,790);
     const items=tray.flatMap(dishes);
     for(const [j,key] of items.entries()){
@@ -168,9 +165,9 @@ function tavern(canvas,buttons){
     g.restore()
   }
   const guests=[
-    {key:'Гопник',color:'#64caff',crop:i=>[[65,728,1443][i],0,600,724]},
-    {key:'npc',color:'#ff81eb',crop:i=>[i*505+31,503,462,521]},
-    {key:'Вонючка',color:'#ffc456',crop:i=>[i*724,0,724,724]}
+    {key:'Гопник',color:'#64caff',crop:i=>area('Гопник',[65,728,1443][i],0,600,724)},
+    {key:'npc',color:'#ff81eb',crop:i=>GameSprites.rect('hall/dance',i)},
+    {key:'Вонючка',color:'#ffc456',crop:i=>GameSprites.rect('dishes/odor',i/2)}
   ];
   function arrow(i,p,q){
     if(q===p)return;
