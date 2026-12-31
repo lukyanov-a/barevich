@@ -588,8 +588,11 @@ const GameUI=(()=>{
       select:i=>GameLoader.change(prepareHero,i,()=>{Club.selectHero(i);sheet.close();options.refresh()})})
   }
   function choose(){
+    // Выбор с игрового поля ставит партию на паузу до возврата или смены героя.
+    const fromField=!document.querySelector('dialog[open]')&&!game.home?.();
+    if(fromField&&(game.ready?.()===false||!game.freeze()))return;
     const active=game.hero(),traits=game.traits();
-    const cancel=()=>sheet.close();
+    const cancel=()=>{sheet.close();if(fromField)game.resume()};
     const list=selected=>lineup({
       active,selected,gameId:game.id,traits,cancel,
       select:i=>{
@@ -655,5 +658,5 @@ const GameUI=(()=>{
     },true)
   }
   window.addEventListener('blur',()=>cancelGesture());
-  return {mount,freezeForRotation,icon,fullscreenButton,result,help,score:data=>board.update(data),prompt:message=>board.prompt(message),pause:()=>menu.open(),settings,sync,say,aside,pick,actions,swipe,shelf,bindShelf,revealCover,roster,opponents,rivalFor,coasterPortrait,loadInterface,loadGuestReactions,reactionUrl,releaseReactions,get surpriseReady(){return loadReactions()},surprised,surprise}
+  return {mount,freezeForRotation,choose,icon,fullscreenButton,result,help,score:data=>board.update(data),prompt:message=>board.prompt(message),pause:()=>menu.open(),settings,sync,say,aside,pick,actions,swipe,shelf,bindShelf,revealCover,roster,opponents,rivalFor,coasterPortrait,loadInterface,loadGuestReactions,reactionUrl,releaseReactions,get surpriseReady(){return loadReactions()},surprised,surprise}
 })();

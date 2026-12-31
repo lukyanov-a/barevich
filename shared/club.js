@@ -53,6 +53,8 @@ const Club=(()=>{
   const slideStats=[[100,100,100],[96,112,88],[104,92,108],[98,104,96],
     [94,88,112],[102,108,92],[106,96,104]].map(([power,accuracy,control])=>({power,accuracy,control}));
   const perks={
+    quiz:heroes.map(()=>'Каждая из трёх подсказок доступна один раз за игру.'),
+    wash:heroes.map(()=>'Один обмен перед каждым ходом'),
     slide:slideStats.map(h=>'Сила '+h.power+' · Точность '+h.accuracy+' · Контроль '+h.control),
     junk:coaster.style.map(i=>roadSkills[i]),
     maze:['Обычный старт','Щит на 10 ходов','На 10% больше очков за находки и доставку','Бутылка на старте'],

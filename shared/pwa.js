@@ -30,7 +30,7 @@
     button.setAttribute('aria-label',button.title);
     if(!details)return;
     el('appTitle').textContent=online?'Игра без интернета':'Нет интернета';
-    el('appMessage').textContent=ready?'Все 12 игр доступны без сети.'+
+    el('appMessage').textContent=ready?'Все 14 игр доступны без сети.'+
       (waiting?' Обновление готово. Закрой все окна игры и открой её снова.':''):
       !online?'Часть файлов ещё не сохранена. Загрузка продолжится при подключении к сети.':
       loading?'Сохраняем игры на устройстве · '+progress+'%. Можно играть, пока идёт загрузка.':

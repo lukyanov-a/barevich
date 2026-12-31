@@ -24,6 +24,12 @@ const GameSprites=(()=>{
     return [left,top,Math.round((x+w)*width/src.w)-left,Math.round((y+h)*height/src.h)-top]
   }
 
+  // Общие кадры мойки. Поля каждой ячейки сохраняют опорную точку предмета.
+  ['glass','kiss','mug','wine','foam','rinse'].forEach((name,i)=>{
+    const side=name==='wine'||name==='foam'?208:256;
+    pack('wash/'+name,[['wash/glasses',i%3*512,Math.floor(i/3)*512,512,512,side/512]])
+  });
+
   // Боулинг. Центр, дно, ширина и высота в координатах исходного листа.
   const glasses=[
     [200,406,258,355],[550,406,268,366],[891,423,239,398],[1227,424,199,413],[1585,427,206,421],

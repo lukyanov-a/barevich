@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/icons/180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Баревич">
+  <meta name="theme-color" content="#100b08">
+  <title>Умный, что ли? · Баревич</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../../shared/game-ui.css">
+  <link rel="stylesheet" href="../../shared/bar-controls.css">
+  <link rel="stylesheet" href="../../shared/pause.css">
+  <link rel="stylesheet" href="../../shared/loading.css">
+  <script defer src="../../menu/catalog.js"></script>
+  <script defer src="../../shared/club.js"></script>
+  <script defer src="../../shared/pause.js"></script>
+  <script defer src="../../shared/game-ui.js"></script>
+  <script defer src="questions.js"></script>
+  <script defer src="quiz.js"></script>
+</head>
+<body data-metrika="116358983">
+<noscript><div><img src="https://mc.yandex.ru/watch/116358983" style="position:absolute; left:-9999px;" alt=""></div></noscript>
+  <script src="../../shared/loading.js"></script>
+  <script src="../../shared/pwa.js"></script>
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="phone" viewBox="0 0 24 24"><path d="M7 2c1 0 3 6 3 7l-2 2c1 2 3 4 5 5l2-2c1 0 7 2 7 3 0 3-2 5-5 5C10 22 2 14 2 7c0-3 2-5 5-5Z"/></symbol>
+    <symbol id="crowd" viewBox="0 0 28 24">
+      <circle cx="14" cy="7" r="4.3"/><circle cx="4.5" cy="9" r="3"/><circle cx="23.5" cy="9" r="3"/>
+      <path d="M7 22v-3a7 6 0 0 1 14 0v3ZM0 20v-3q0-5 7-3-2 2-2 6Zm28 0v-3q0-5-7-3 2 2 2 6Z"/>
+    </symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><path d="M5 10V8a7 7 0 0 1 14 0v2h2v12H3V10zm3 0h8V8a4 4 0 0 0-8 0Z" fill-rule="evenodd"/></symbol>
+    <symbol id="cup" viewBox="0 0 32 32"><path d="M7 2h18v2h6c0 8-3 12-10 13l-3 3v5l6 2v3H8v-3l6-2v-5l-3-3C4 16 1 12 1 4h6zm0 5H4q1 6 5 7zm18 0-2 7q4-1 5-7Z" fill-rule="evenodd"/></symbol>
+    <symbol id="ray" viewBox="0 0 40 44"><path d="m38 19-4 5L0 18v-4zm-2-7L16 3l2-3 21 7zm-1 18 2 5-25 7-1-3z"/></symbol>
+  </svg>
+  <main class="bar-sides">
+    <button id="profile" aria-label="Сменить героя" aria-haspopup="dialog"><img alt=""></button>
+    <img class="scene" data-srcset="compact/Стойка.webp 1024w, ../../assets/covers/quiz.webp 1672w"
+         sizes="min(194dvh, max(100vw, min(112vw, 178dvh)))" fetchpriority="high"
+         alt="Вид с места игрока за барной стойкой. Напротив Баревич с карточкой вопроса.">
+    <img class="scene" id="approval" data-srcset="compact/Молодец.webp 1024w, Молодец.webp 1672w"
+         alt="Баревич улыбается, подмигивает и показывает большой палец вверх." hidden>
+    <section class="quiz">
+      <h1><svg><use href="#ray"/></svg>Умный, что ли?<svg><use href="#ray"/></svg></h1>
+      <div class="board" aria-label="Баревич спрашивает">
+        <div class="caption" id="round" aria-live="polite"></div>
+        <h2 id="question" aria-live="polite">Открываем вопросы…</h2>
+      </div>
+      <div id="answers"></div>
+      <div class="helps">
+        <button id="half" aria-label="50 на 50. Убрать два неверных варианта">50:50</button>
+        <button id="call"><svg><use href="#phone"/></svg>Звонок</button>
+        <button id="bar" aria-label="Помощь бара"><svg><use href="#crowd"/></svg><span>Помощь бара</span></button>
+        <button id="take" class="gold">Забрать</button>
+      </div>
+      <div id="choice" hidden><button class="gold">Ошибка · Итоги</button></div>
+    </section>
+    <aside aria-label="Лестница выигрышей">
+      <div id="shade" hidden></div>
+      <button id="score" aria-controls="ladder" aria-expanded="false">
+        <svg aria-hidden="true"><use href="#cup"/></svg>
+        <span id="amount"></span>
+      </button>
+      <ol id="ladder" class="frame" reversed hidden></ol>
+    </aside>
+  </main>
+  <dialog id="quizPopup" aria-labelledby="heading">
+    <div class="game-info">
+      <h2 id="heading"></h2>
+      <div id="message"></div>
+    </div>
+    <div id="actions"></div>
+  </dialog>
+</body>
+</html>

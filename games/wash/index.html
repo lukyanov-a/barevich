@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="../../assets/icons/180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Баревич">
+<meta name="theme-color" content="#100b08">
+<title>Ёрш твою медь! · Баревич</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../shared/game-ui.css">
+<link rel="stylesheet" href="../../shared/pause.css">
+<link rel="stylesheet" href="../../shared/scoreboard.css">
+<link rel="stylesheet" href="../../shared/loading.css">
+<body data-metrika="116358983">
+<noscript><div><img src="https://mc.yandex.ru/watch/116358983" style="position:absolute; left:-9999px;" alt=""></div></noscript>
+<script src="../../shared/loading.js"></script>
+<script src="../../shared/pwa.js"></script>
+<main>
+  <div id="room">
+    <canvas id="scene" aria-label="Мойка, пять столбцов и четыре ряда. Гейзер в третьем ряду по центру."></canvas>
+    <output id="waiter"></output>
+    <output id="damage"></output>
+    <div id="tools" role="group" aria-label="Инструмент">
+      <button id="sponge"><svg viewBox="0 0 42 36" aria-hidden="true">
+        <path fill="#209578" d="M2 14l24-9 14 9v11L15 35 2 26z"/>
+        <path fill="#e78016" d="M2 11l24-9 14 9v10L15 31 2 22z"/>
+        <path fill="#ffe365" d="M2 11l24-9 14 9-25 10z"/>
+        <path stroke="#b16709" stroke-linecap="round" stroke-width="3" d="M11 12h1m6-3h1m6-2h1m-6 7h1m8-3h1M19 24h1m7-3h1m5-4h1"/>
+      </svg>Губка</button>
+      <button id="jet"><svg viewBox="0 0 40 36" aria-hidden="true">
+        <path fill="#55e4ff" d="M20 1Q8 16 8 23a12 12 0 0 0 24 0Q32 17 20 1"/>
+        <path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" d="M14 21q-2 5 3 8"/>
+      </svg>Гейзер</button>
+      <button id="swap"><svg viewBox="0 0 40 36" aria-hidden="true">
+        <path stroke="#ffda81" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" d="M5 10h30l-7-7m7 23H5l7 7"/>
+      </svg>Обмен</button>
+    </div>
+  </div>
+  <dialog aria-labelledby="heading">
+    <div class="game-info"><h1 id="heading"></h1><p id="summary"></p></div>
+    <div id="choices"><button id="resume">Ещё раз</button></div>
+  </dialog>
+</main>
+<script src="../../assets/characters/catalog.js"></script>
+<script src="../../menu/catalog.js"></script>
+<script src="../../shared/club.js"></script>
+<script src="../../shared/pause.js"></script>
+<script src="../../shared/scoreboard.js"></script>
+<script src="../../shared/game-ui.js"></script>
+<script src="../../shared/sprites.js"></script>
+<script src="model.js"></script>
+<script src="scene.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
