@@ -24,7 +24,7 @@
   <p class="warning" hidden>Хранилище закрыто. Прогресс действует до выхода.</p>
   <div id="list">
     <div class="preview">
-      <div id="brand"></div>
+      <button id="brand" aria-label="Баревич · Версия и изменения" title="Версия и изменения" aria-haspopup="dialog" aria-controls="releasePanel"></button>
       <div class="utilities">
         <button id="install" hidden aria-label="Установить игру" title="Установить игру">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -50,6 +50,28 @@
   </div>
 </section>
 </main>
+<script id="releases" type="application/json">
+[
+  "Первый выпуск «Баревича» объединил 12 игр.",
+  "В меню и играх появилась кнопка полноэкранного режима.",
+  "В «Пивном боулинге» теперь можно разбить недопитый бокал повторной подачей.",
+  "«Баревич» можно установить на телефон и играть без интернета.",
+  "В «Реликвиях Баревича» подсказка и отмена хода переехали в меню паузы.",
+  "Добавили мойку «Ёрш твою медь!» и викторину «Умный, что ли?».",
+  "Обновления устанавливаются в меню и не прерывают партию.",
+  "Исправили положение меню и поля викторины на телефонах.",
+  "Теперь после обновления видно, что изменилось. Нажми на логотип «Баревич», чтобы открыть историю версий.",
+  "В новой игре «Да пикни ты уже!» сканируй штрихкод и QR, получай бонусы за большие заказы и быстрее возвращайся к игре на телефоне. Мойку «Ёрш твою медь!» временно убрали на доработку."
+]
+</script>
+<dialog id="releasePanel" class="game-panel" aria-labelledby="releaseTitle">
+  <h2 id="releaseTitle">Что нового</h2>
+  <div class="game-info" id="releaseNotes" tabindex="0" aria-labelledby="releaseTitle" role="region"></div>
+  <button id="releaseHistory" aria-controls="releaseNotes" aria-expanded="false">Вся история изменений</button>
+  <div class="game-actions">
+    <button id="releaseBack" autofocus>Понятно</button>
+  </div>
+</dialog>
 <dialog id="appPanel" class="game-panel" aria-labelledby="appTitle">
   <div class="game-info">
     <h2 id="appTitle"></h2>

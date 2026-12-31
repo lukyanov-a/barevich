@@ -27,7 +27,49 @@ const paths={
 function icon(name){
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+(name==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>'
 }
-el('brand').innerHTML=icon('mug')+'Баревич';
+el('brand').innerHTML=icon('mug')+'<span>Баревич</span>';
+const releases=JSON.parse(el('releases').textContent);
+function releaseNotes(returning){
+  const panel=el('releasePanel'),notes=el('releaseNotes'),history=el('releaseHistory');
+  const version=releases.length,key='barevich.release';
+  function render(all){
+    el('releaseTitle').textContent=all?'История изменений':'Что нового';
+    history.textContent=all?'К последней версии':'Вся история изменений';
+    history.setAttribute('aria-expanded',String(all));
+    notes.replaceChildren();
+    for(let i=version;i>0;i--){
+      const item=document.createElement('article'),title=document.createElement('h3');
+      title.textContent='Версия '+i;
+      item.append(title,releases[i-1]);
+      notes.append(item);
+      if(!all)break
+    }
+    notes.scrollTop=0
+  }
+  function open(){
+    render(false);
+    panel.showModal()
+  }
+  el('brand').onclick=open;
+  history.onclick=()=>render(history.getAttribute('aria-expanded')!=='true');
+  el('releaseBack').onclick=()=>panel.close();
+
+  // Старые сохранения ещё не содержат номера. Для нового игрока запоминаем стартовую версию.
+  function check(){
+    if(document.hidden||innerWidth<=innerHeight)return;
+    document.removeEventListener('visibilitychange',check);
+    landscape.removeEventListener('change',check);
+    let seen;
+    try{seen=localStorage.getItem(key)}catch{return}
+    if(Number(seen)>=version)return;
+    if(seen!==null||returning)open();
+    try{localStorage.setItem(key,String(version))}catch{}
+  }
+  const landscape=matchMedia('(orientation: landscape)');
+  document.addEventListener('visibilitychange',check);
+  landscape.addEventListener('change',check);
+  check()
+}
 let selection=0;
 const selectionKey=Club.key('barevich.cover');
 try{selection=Math.max(0,Catalog.findIndex(({id})=>id===sessionStorage.getItem(selectionKey)))}catch{}
@@ -175,6 +217,7 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 const player=Club.load();
+const returning=player.visits>0;
 if(player.offer===null)Club.visit(player);
 for(let i=0;i<5;i++)if(Album.has('beer'+i)&&!(i in player.book))Club.stamp(player,i);
 Club.save(player);
@@ -188,4 +231,7 @@ const menuReady=GameLoader.run(Promise.all([
   ...Array.from(el('list').querySelectorAll('img'),GameLoader.decode),
   GameLoader.panel(el('feature').querySelector('.artwork'))
 ]));
-menuReady.then(playIntro);
+menuReady.then(()=>{
+  if(el('gameLoader').hidden)releaseNotes(returning);
+  playIntro()
+});

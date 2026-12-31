@@ -32,11 +32,11 @@
     button.setAttribute('aria-label',button.title);
     if(!details)return;
     el('appTitle').textContent=online?'Игра без интернета':'Нет интернета';
-    el('appMessage').textContent=ready?'Все 14 игр доступны без сети.':
+    el('appMessage').textContent=ready?'Все '+Catalog.length+' игр доступны без сети.':
       !online?'Часть файлов ещё не сохранена. Загрузка продолжится при подключении к сети.':
       loading?'Сохраняем игры на устройстве · '+progress+'%. Можно играть, пока идёт загрузка.':
       'Не удалось сохранить все игры. Проверь подключение и свободное место на устройстве.';
-    el('appVersion').textContent=[version&&'Версия '+version,online&&status].filter(Boolean).join(' · ');
+    el('appVersion').textContent=['Версия '+releases.length,version&&'Сборка '+version,online&&status].filter(Boolean).join(' · ');
     const retry=el('appRetry');
     retry.hidden=!online||(!ready&&state!=='partial');
     retry.disabled=starting||!!registration?.installing;

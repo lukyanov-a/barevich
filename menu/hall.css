@@ -38,11 +38,12 @@ main:has(#hall:not([hidden])){
 }
 #brand,.utilities,.start,.start button{display:flex;align-items:center;gap:10px}
 #brand,.utilities,#hall #profile{position:absolute;z-index:1}
-#brand{
-  left:var(--inset);top:var(--top);height:var(--control);pointer-events:none;
+#hall #brand{
+  left:var(--inset);top:var(--top);height:var(--control);padding:0;border:0;background:none;
   font:italic 400 clamp(22px,3.2vw,54px)/1 var(--display);letter-spacing:.025em;
   text-transform:uppercase;color:var(--amber);filter:drop-shadow(0 2px 3px #100604)
 }
+#hall #brand:hover{color:var(--paper)}
 #brand svg{transform:rotate(-9deg)}
 .utilities{
   top:var(--top);right:var(--right);gap:0;border-radius:30px;background:#170c09db;
@@ -62,12 +63,21 @@ main:has(#hall:not([hidden])){
 #hall .utilities #offline.ready{color:#c0ed82}
 #hall .utilities #offline.disconnected{color:#ffbd39}
 #appVersion{font:14px/1.35 Arial,sans-serif;margin-top:8px}
+#releasePanel h2{margin:0}
+#releaseNotes{line-height:1.45;text-wrap:pretty}
+#releaseNotes:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#releaseNotes h3{margin:0 0 4px;color:#ffcf77;font:bold 14px/1.4 Arial,sans-serif}
+#releaseNotes article+article{border-top:1px solid #ffc57440;margin-top:14px;padding-top:14px}
+#releasePanel:has([aria-expanded=true]) article{text-align:left}
+#releaseHistory{
+  align-self:center;flex:none;min-height:44px;padding:0 8px;border:0;background:none;box-shadow:none;
+  color:#ffcf77;font-size:14px;text-decoration:underline;text-underline-offset:4px
+}
 @media(max-width:900px){#install span{display:none}}
 @media(min-width:901px){#hall .utilities #install{padding-left:16px}}
-@media(max-width:510px){#brand svg{display:none}}
-@media(max-width:450px){#hall #brand{display:none}}
-@media(orientation:landscape) and (max-width:400px){
-  #brand svg{display:none}
+@media(max-width:540px){
+  #brand span{display:none}
+  #hall #brand{width:44px;justify-content:center}
 }
 #hall #profile{
   bottom:max(var(--edge),env(safe-area-inset-bottom));right:var(--right);padding:0;
@@ -157,7 +167,7 @@ main:has(#hall:not([hidden])){
   #hall #list{grid-template-columns:calc(24% + env(safe-area-inset-left)) minmax(0,1fr)}
   .cover.coaster span{font-size:clamp(12px,1.65vw,18px)}
   .preview{--inset:3vw}
-  #brand{gap:7px;font-size:clamp(19px,5.8dvh,32px)}
+  #hall #brand{gap:7px;font-size:clamp(19px,5.8dvh,32px)}
   .pitch{max-width:70%}
   .pitch h1{font-size:min(6vw,9vh);margin:0}
   .pitch p{font-size:13px;margin:8px 0}
@@ -179,7 +189,6 @@ main:has(#hall:not([hidden])){
   #hall .covers{padding-inline:6px}
   .pitch{max-width:calc(100% - var(--avatar) - 8px)}
   .preview{--avatar:44px}
-  #brand{font-size:16px}
   .artwork:is(.shift,.draft,.coaster)+.pitch p{max-width:100%}
 }
 @media(orientation:landscape) and (max-height:360px){

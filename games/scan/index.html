@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="../../assets/icons/180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Баревич">
+<meta name="theme-color" content="#100b08">
+<title>Да пикни ты уже! · Баревич</title>
+<link rel="stylesheet" href="../../shared/game-ui.css">
+<link rel="stylesheet" href="../../shared/pause.css">
+<link rel="stylesheet" href="../../shared/scoreboard.css">
+<link rel="stylesheet" href="../../shared/loading.css">
+<link rel="stylesheet" href="style.css">
+<body data-metrika="116358983">
+<noscript><div><img src="https://mc.yandex.ru/watch/116358983" style="position:absolute; left:-9999px;" alt=""></div></noscript>
+<script src="../../shared/loading.js"></script>
+<script src="../../shared/pwa.js"></script>
+<main>
+    <div id="room"></div>
+    <div id="bar"></div>
+    <canvas aria-label="Вид от лица бармена. Считай штрихкод. Бармен сам покажет QR-код. Протри боковой код, если он запотел."></canvas>
+    <div id="speech" role="status"></div>
+    <footer>
+      <div id="turn" class="plate">
+        <button id="left" aria-label="Повернуть влево"><svg viewBox="0 0 32 32"><path d="M21 5L10 16L21 27" stroke-width="5"/></svg></button>
+        Крутить
+        <button id="right" aria-label="Повернуть вправо"><svg viewBox="0 0 32 32"><path d="M11 5L22 16L11 27" stroke-width="5"/></svg></button>
+      </div>
+      <button id="fire" class="gold">
+        <svg viewBox="0 0 40 36"><path d="M2 10V3H10M30 3H38V10M2 26V33H10M30 33H38V26M8 11V25M14 11V25M18 11V25M25 11V25M32 11V25"/></svg>
+        <svg id="qrIcon" viewBox="0 0 36 36" hidden><path d="M3 3H14V14H3ZM22 3H33V14H22ZM3 22H14V33H3ZM22 22H27V28H33M22 32H24M33 21V23"/></svg>
+        Пикнуть!
+      </button>
+    </footer>
+  <dialog id="result" aria-labelledby="heading">
+    <div class="game-info"><h1 id="heading">Смена окончена</h1><p id="summary"></p></div>
+    <div id="choices"><button id="resume">Ещё раз</button></div>
+  </dialog>
+</main>
+<script src="../../assets/characters/catalog.js"></script>
+<script src="../../menu/catalog.js"></script>
+<script src="../../shared/club.js"></script>
+<script src="../../shared/pause.js"></script>
+<script src="../../shared/scoreboard.js"></script>
+<script src="../../shared/game-ui.js"></script>
+<script src="../../shared/guest-sprites.js"></script>
+<script src="../../shared/compact.js"></script>
+<script src="model.js"></script>
+<script src="designs.js"></script>
+<script src="can.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

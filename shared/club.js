@@ -12,12 +12,13 @@ const Club=(()=>{
     try{localStorage.setItem(k,JSON.stringify(v))}catch{persistent=false}
   }
   // Закрепляем прежнее активное сохранение один раз. Остальные записи остаются в браузере.
-  const old=read('barevich.slot',0);
-  const savedPrefix=read('barevich.single.prefix',null);
+  const profile=globalThis.document?.currentScript?.dataset.profile||'';
+  const old=read(profile+'barevich.slot',0);
+  const savedPrefix=read(profile+'barevich.single.prefix',null);
   const prefix=['','player.1.','player.2.'].includes(savedPrefix)?savedPrefix:
     [1,2].includes(old)?'player.'+old+'.':'';
-  if(savedPrefix!==prefix)write('barevich.single.prefix',prefix);
-  const key=k=>prefix+k;
+  if(savedPrefix!==prefix)write(profile+'barevich.single.prefix',prefix);
+  const key=k=>profile+prefix+k;
   const id=key('barevich.club.1');
   // Эти номера одинаковы в меню, моделях и сохранениях.
   const heroes=['Вова','Динарыч','Серёжа','Виталя','Лена','Герман','Толя'];
@@ -53,8 +54,8 @@ const Club=(()=>{
   const slideStats=[[100,100,100],[96,112,88],[104,92,108],[98,104,96],
     [94,88,112],[102,108,92],[106,96,104]].map(([power,accuracy,control])=>({power,accuracy,control}));
   const perks={
+    scan:heroes.map(()=>'Каждый напиток возвращает одну потраченную попытку.'),
     quiz:heroes.map(()=>'Каждая из трёх подсказок доступна один раз за игру.'),
-    wash:heroes.map(()=>'Один обмен перед каждым ходом'),
     slide:slideStats.map(h=>'Сила '+h.power+' · Точность '+h.accuracy+' · Контроль '+h.control),
     junk:coaster.style.map(i=>roadSkills[i]),
     maze:['Обычный старт','Щит на 10 ходов','На 10% больше очков за находки и доставку','Бутылка на старте'],
@@ -88,7 +89,7 @@ const Club=(()=>{
   let exitedGame=null;
   const save=p=>write(id,exitedGame?{...p,[exitedGame]:null}:p);
   function leaveGame(gameId){
-    if(!games.includes(gameId))return;
+    if(!Object.hasOwn(perks,gameId))return;
     exitedGame=gameId;
     const profile=load();
     if(profile[gameId]!=null)save(profile)
