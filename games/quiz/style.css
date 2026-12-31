@@ -5,26 +5,31 @@
   --metal:linear-gradient(115deg,#995422,#ffe198 22%,#ba752d 44%,#ffcc6c 68%,#854217);
   --felt:radial-gradient(ellipse at 50% 30%, #1a5145, #0b312c 72%, #061e1b);
   --wood:linear-gradient(#b5682c55, #3c100674), url('compact/Дерево.webp') center/cover;
-  --u:min(1vw, 1.94dvh);
+  --u:min(1vw, var(--screen-height) * .0194);
 }
+html,body {overflow:hidden; overscroll-behavior:none}
 body {
-  margin:0; color:var(--cream); background:#160c09; height:100dvh;
+  position:fixed; inset:0; height:var(--screen-height);
+  margin:0; color:var(--cream); background:#160c09;
   display:grid; place-items:center; font:700 calc(1.6 * var(--u))/1.2 Arial,sans-serif;
 }
 :where(.quiz,aside) svg {width:1.2em; height:1.2em; fill:currentColor; flex:none}
 .icons {position:absolute; width:0; height:0}
 main {
   --panel-edge:1.5%; --controls-bottom:37%;
-  --field-height:100dvh;
+  --field-height:var(--screen-height);
   --side:calc((100vw - 100%)/2);
   --offset:calc(-1 * var(--side));
-  width:min(100%,194dvh); height:min(100dvh,63vw); position:relative; isolation:isolate;
+  width:min(100%,var(--screen-height) * 1.94); height:min(var(--screen-height),63vw);
+  grid-area:1/1; position:relative; isolation:isolate; touch-action:none;
 }
+/* Поля начинаются у верхнего края сцены даже без поддержки translate. */
+main.bar-sides::before,main.bar-sides::after {top:0; translate:none}
 /* Когда сцену ограничивает ширина, поля остаются сверху и снизу. */
 @media (max-aspect-ratio:100/63) {
-  main.bar-sides {--side:100%; --offset:0px; --field-height:calc((100dvh - 63vw)/2)}
-  main.bar-sides::before {top:0; translate:0 -100%}
-  main.bar-sides::after {top:100%; translate:none}
+  main.bar-sides {--side:100%; --offset:0px; --field-height:calc((var(--screen-height) - 63vw)/2)}
+  main.bar-sides::before {top:auto; bottom:100%}
+  main.bar-sides::after {top:100%}
 }
 .scene {
   position:absolute; inset:0; z-index:-1; width:100%; height:100%;

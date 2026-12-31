@@ -15,6 +15,8 @@ const GameLoader=(()=>{
   const notice=document.createElement('div');
   notice.id='rotateDevice';
   const touch=navigator.maxTouchPoints>0||matchMedia('(pointer: coarse)').matches;
+  // В Safari жест масштабирования может начаться независимо от touch-action.
+  if(touch)document.addEventListener('gesturestart',event=>event.preventDefault(),{passive:false});
   const message=touch?'Поверните телефон горизонтально':'Расширьте окно по горизонтали';
   // Изолируем системное окно от стилей и обработчиков игровых dialog.
   const shadow=notice.attachShadow({mode:'open'});

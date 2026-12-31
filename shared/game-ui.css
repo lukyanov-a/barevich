@@ -1,3 +1,11 @@
+/* Свайпы прокручивают вложенные списки. Масштаб и положение страницы остаются прежними. */
+:root{
+  touch-action:pan-x pan-y;overflow:hidden;overscroll-behavior:none;
+  --screen-height:var(--visible-height,100vh)
+}
+@supports (height:100dvh){
+  :root{--screen-height:min(100dvh,var(--visible-height,100dvh))}
+}
 /* Панель над полем и окна всех игр используют палитру главного меню. */
 :root{--nav-height:calc(clamp(52px,7dvh,68px) + env(safe-area-inset-top));--field-height:calc(100dvh - var(--nav-height))}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

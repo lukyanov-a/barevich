@@ -401,7 +401,20 @@ const GameUI=(()=>{
     active.scrollIntoView({block:'nearest',behavior:animate&&!reduced.matches?'smooth':'instant'});
     updateArrows(slider)
   }
+  // Панель браузера может уменьшить видимую высоту без изменения высоты страницы.
+  function fitScreen(){
+    const view=window.visualViewport;
+    if(view&&view.scale>1.01)return;
+    const height=Math.min(window.innerHeight,view?.height??window.innerHeight);
+    if(height<=0)return;
+    // При обычном изменении окна CSS обновляет высоту раньше события resize.
+    const native=height===window.innerHeight&&CSS.supports('height','100dvh');
+    document.documentElement.style.setProperty('--visible-height',native?'':height+'px')
+  }
+  fitScreen();
+  window.visualViewport?.addEventListener('resize',fitScreen);
   window.addEventListener('resize',()=>{
+    fitScreen();
     for(const slider of document.querySelectorAll('.shelf .covers'))revealCover(slider)
   });
   sheet.onclose=()=>{
