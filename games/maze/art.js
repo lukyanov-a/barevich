@@ -48,8 +48,15 @@ const Art=(()=>{
       heroFrames=next
     })
   }
+  // На листе ходьбы три позы спереди и три со спины.
+  // Для каждой позы указаны центр кадра и координаты кисти на листе.
+  const strides={
+    'Лена':[[224,168,139],[579,526,157],[934,870,137],[1277,1214,130],[1625,1563,146],[1980,1911,142]],
+    'Герман':[[217,153,132],[577,522,153],[927,858,130],[1275,1201,130],[1625,1557,137],[1983,1906,142]],
+    'Толя':[[221,159,133],[570,524,152],[920,871,131],[1271,1200,133],[1622,1560,155],[1977,1901,132]]
+  };
   async function prepareHero(hero,images,next,frame){
-    // У Вовы два отдельных листа. У остальных героев шаг и заказ на одном листе.
+    // У Вовы два отдельных листа. У следующих трёх героев шаг и заказ на одном листе.
     const sheets=[
       ['Динарыч',[190,540,910,1268],[3,355,717,1085]],
       ['Серёжа',[194,527,890,1235],[4,363,709,1086]],
@@ -69,8 +76,14 @@ const Art=(()=>{
       }
       return
     }
+    if(strides[name]){
+      await GameLoader.image(images,name,GuestSprites.url(GuestSprites.key(name,'walk')));
+      strides[name].forEach(([cx],i)=>{
+        next[name+i]=cut(images[name],cx-120,0,240,images[name].height)
+      });
+      return
+    }
     const sheet=sheets.find(([who])=>who===name);
-    if(!sheet)return GameLoader.image(next,name,Characters.url(name+'/Портрет'));
     await GameLoader.image(images,name,GameSprites.url('maze/'+name));
     const [,centers,rows]=sheet;
     for(const [row,view] of ['down','side','up'].entries()){
@@ -293,13 +306,20 @@ const Art=(()=>{
       const view=s.face===15?'down':s.face===-15?'up':'side';
       const moving=ev&&ev.from!==ev.to&&t<1;
       const hero=s.hero?Club.heroes[s.hero]:'';
-      const frame=moving?(Math.floor(t*2)+s.steps*2)%(hero?2:4):1;
       const foot=y+26-(moving?Math.sin(t*Math.PI)*4:0);
       const carrying=ev&&t<.75&&ev.spill?ev.hadOrder:s.cargo&&(!ev?.pick||t>.7);
-      if(hero&&!Characters.sizes[hero+'/Лабиринт']){
-        sprite(g,hero,x,foot,112,0,s.face===-1,light);
-        if(carrying)sprite(g,'mug',x+27,foot-24,37)
-      }else sprite(g,hero+(carrying?'carry':'walk')+(s.steps?view:'down')+frame,x,foot,view==='up'?118:114,0,s.face===-1,light);
+      if(strides[hero]){
+        const i=(view==='up'?3:0)+(moving?Math.floor(t*3):1);
+        const flip=s.face===1;
+        if(carrying){
+          const [cx,hx,hy]=strides[hero][i],scale=112/heroFrames[hero+i].height;
+          sprite(g,'mug',x+(flip?-1:1)*((hx-cx)*scale-8),foot-112+hy*scale+13,26,0,flip)
+        }
+        sprite(g,hero+i,x,foot,112,0,flip,light);
+      }else{
+        const frame=moving?(Math.floor(t*2)+s.steps*2)%(hero?2:4):1;
+        sprite(g,hero+(carrying?'carry':'walk')+(s.steps?view:'down')+frame,x,foot,view==='up'?118:114,0,s.face===-1,light);
+      }
       if(s.double)text(g,'×2',x-34,y-58,23,pink);
       if(s.confuse)text(g,'↔',x,y-94,26,pink);
       else if(!s.steps)text(g,'ТЫ',x,y-92,21,light);

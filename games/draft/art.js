@@ -8,7 +8,8 @@ const BarArt=(()=>{
     const r=canvas.getBoundingClientRect();
     if(!r.width||!r.height)return;
     wide=r.width>=r.height*1.1;
-    const unit=wide?Math.min(r.width/688,r.height/478):Math.min(r.width/446,r.height/630);
+    // В кадре остаются три постоянных гостя, заказчик и рука на рычаге.
+    const unit=wide?Math.min(r.width/1100,r.height/478):Math.min(r.width/446,r.height/630);
     w=r.width/unit;h=r.height/unit;
     // Расстояние от гостя до крана не зависит от ширины экрана.
     offset=w/2+(wide?24:-10);
@@ -16,7 +17,7 @@ const BarArt=(()=>{
     const gap=wide?66:44;
     const font=parseFloat(getComputedStyle(guest).fontSize)/unit;
     const room=guestY-5.8*font-34;
-    guestWidth=Math.min(wide?280:218,offset-gap-12,room/.81);
+    guestWidth=Math.min(wide?280:218,wide?w*.205:offset-gap-12,room/.81);
     guestX=offset-gap-guestWidth/2;
     const labelX=Math.max(guestX,guest.offsetWidth/(2*unit)+6);
     guest.style.left=labelX/w*100+'%';
@@ -33,6 +34,7 @@ const BarArt=(()=>{
     }
   }
   const pictures={};
+  const regulars=['Гостья','Гостья в фиолетовом','Байкер'];
   const visitorArt={};
   function guestFiles(s){
     const name=guestNames[guestId(s)];
@@ -52,7 +54,8 @@ const BarArt=(()=>{
     if(guestId(next)!==guestId(s))GameLoader.prefetch(Object.values(guestFiles(next)))
   }
   async function load(s){
-    await Promise.all([loadGuest(s),...['lever','pulling','pulled','grip','fridges','tapProp'].map(async name=>{
+    const drinks=regulars.map(name=>GameLoader.image(pictures,name,GuestSprites.url(GuestSprites.key(name,'drink'))));
+    await Promise.all([loadGuest(s),...drinks,...['lever','pulling','pulled','grip','fridges','tapProp'].map(async name=>{
       const img=pictures[name]=new Image();
       img.src=name==='tapProp'?'../../assets/pub/tapProp.webp':name==='fridges'?'../../assets/draft/fridges.webp':
         Characters.url('Руки/Налив/'+name);
@@ -76,6 +79,38 @@ const BarArt=(()=>{
     g.fillStyle=color;g.fillText(msg,x,y);
   }
   const guestNames=['Динарыч','Серёжа','Лена','Герман','Виталя','Толя'];
+  function regular(i,x,width,sipping,flip){
+    const name=regulars[i],pose=Number(sipping);
+    const [left,right,,bottom,rx,ry,bx,by,r]=GuestSprites.drinkPoses[name][pose];
+    const key=GuestSprites.key(name,'drink');
+    const {x:srcX,y:srcY,w:sw,h:sh}=GuestSprites.files[key].frames[pose];
+    const scale=width/(right-left);
+    g.save();
+    g.translate(x,guestY);g.scale(flip?-scale:scale,scale);
+    g.translate(-(left+right)/2,-bottom);
+    g.drawImage(pictures[name],...GuestSprites.rect(key,pose),srcX,srcY,sw,sh);
+    // Стекло и ручка уже на спрайте. Пиво рисуем внутри стенок, от ободка до дна.
+    g.translate(rx,ry);
+    const angle=Math.atan2(bx-rx,by-ry),depth=Math.hypot(bx-rx,by-ry);
+    g.rotate(-angle);
+    g.beginPath();g.roundRect(-r,0,2*r,depth,5);g.clip();
+    const level=sipping?10:17;
+    g.transform(1,Math.tan(angle),0,1,0,level);
+    g.fillStyle=grad(-r,2*r,'#bb5308','#ffd34e','#f59a0b','#c35909');
+    g.fillRect(-r,0,2*r,depth);
+    g.fillStyle='#fff3cb';g.fillRect(-r,-10,2*r,11);
+    g.fillStyle='#ffffff80';g.fillRect(-r+4,-10,3,depth);
+    g.restore()
+  }
+  function seats(sipping){
+    if(!wide)return;
+    // Слева оставляем место заказчику, справа учитываем локоть бармена.
+    const left=guestX-guestWidth/2,right=w-offset-298;
+    const width=Math.min(196,left*.49);
+    regular(0,left*.25,width,sipping===0,false);
+    regular(1,left*.75,width,sipping===1,true);
+    regular(2,w-right/2,Math.min(221,width*1.14),sipping===2,true)
+  }
   // Небольшой перелив удивляет гостя. При большом промахе он сердится.
   function visitor(ctx,s,x,y,width,progress=1){
     const name=guestNames[guestId(s)],r=s.result;
@@ -333,10 +368,11 @@ const BarArt=(()=>{
       oval(Math.sin(i*9)*22*t,contact-14*4*t*(1-t),3*(1-t),3*(1-t),beer.head);
     }
   }
-  function draw(s,liquid,foam,stream,pull=0,time=0,served=0,reaction=1){
+  function draw(s,liquid,foam,stream,pull=0,time=0,served=0,reaction=1,sipping=-1){
     const beer=Draft.beers[s.beer];
     g.clearRect(0,0,w,h);
     fridges();
+    seats(sipping);
     visitor(g,s,guestX,guestY,guestWidth,reaction);
     g.drawImage(counter,0,guestY-2,w,h-guestY+2);
     // Подставка целиком помещается между гостем, поддоном и кромкой.

@@ -77,7 +77,7 @@ function create(game,card,actions){
       game.openSettings(restore)
     });
     const extra=!home&&game.pauseAction?.();
-    if(extra)button(choices,extra.id,extra.label,()=>{close();extra.run()},extra.icon);
+    if(extra)button(choices,extra.id,extra.label,()=>{close();extra.run()},extra.icon).disabled=!!extra.disabled;
     if(!home)button(choices,'restartGame',game.restartLabel||'Заново',actions.restart,game.restartLabel?'swap':'restart');
     const primary=button(choices,'resume',home?'Назад':'Продолжить',resume,home?'back':'resume');
     panel.showModal();
@@ -102,7 +102,7 @@ function create(game,card,actions){
       items[(items.indexOf(active)+step+items.length)%items.length].focus()
     }else if(['ArrowUp','ArrowDown'].includes(e.key)){
       e.preventDefault();
-      const items=[sound,...choices.children];
+      const items=[sound,...choices.querySelectorAll('button:enabled')];
       const index=tools.contains(active)?0:items.indexOf(active);
       items[(index+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus()
     }

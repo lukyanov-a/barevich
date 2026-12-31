@@ -96,6 +96,7 @@ const GameUI=(()=>{
     swap:'M3 7h17l-4-4 M20 7l-4 4 M21 17H4l4 4 M4 17l4-4',
     resume:'M6 4v16l13-8z',
     restart:'M3 4v6h6 M3 10a9 9 0 1 1 1 7',
+    undo:'M9 4 3 10 9 16 M4 10H15Q21 10 21 16Q21 21 15 21',
     menu:'M3 5h18 M3 12h18 M3 19h18',
     sound:'M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8 M19 4q8 8 0 16',
     fullscreen:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',

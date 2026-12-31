@@ -23,18 +23,16 @@ function fx(type){
   gain.gain.exponentialRampToValueAtTime(.0001,t+d);
   osc.connect(gain);gain.connect(context.destination);osc.start(t);osc.stop(t+d);
 }
-function soundUI(){
-  $('sound').innerHTML=GameUI.icon(prefs.sound?'sound':'muted');
-  $('sound').setAttribute('aria-pressed',String(prefs.sound));
+function toggleSound(){
+  prefs.sound=!prefs.sound;
+  Club.setSound(prefs.sound);save();fx('select');
 }
-$('sound').onclick=()=>{prefs.sound=!prefs.sound;Club.setSound(prefs.sound);soundUI();save();fx('select')};
 function fit(){
   const scale=Math.min(innerWidth/1500,(innerHeight-document.getElementById('gameNav').offsetHeight)/948);
   document.documentElement.style.setProperty('--zoom',scale);
   Art.resize();
 }
 new ResizeObserver(()=>{if(loaded){fit();draw(performance.now())}}).observe($('bar'));
-soundUI();
 let selected=prefs.level,mode='loading',state,dialog=$('modal'),loaded=false;
 let message='';
 let popup=null,motion=null,route=[],hover=[],buffer=[],pressed=[],aim=-1,lastAction=0;
@@ -56,7 +54,7 @@ function start(i){
   if(state.hero===3)state.stock=1;
   mode='play';motion=null;lastCall=-Infinity;
   prefs.level=i;save();
-  GameUI.sync();$('help').hidden=false;Art.prepare(state);
+  GameUI.sync();Art.prepare(state);
   fit();
   hud('Свайп для шага · Нажми на проход');draw(performance.now());fx('select');
 }
@@ -122,7 +120,6 @@ function objectives(){
     line('Без урона за '+Maze.rooms[selected].par+' ходов',s.hits||s.turn>Maze.rooms[selected].par?'—':s.end==='won'?'★':'☆');
 }
 function line(key,value){return '<div class="line"><span>'+key+'</span><b>'+value+'</b></div>'}
-$('help').onclick=()=>GameUI.help();
 function comment(face,words){
   return '<div class="comment"><canvas width="112" height="112" data-face="'+face+'"></canvas><span>'+words+'</span></div>';
 }
@@ -326,7 +323,7 @@ function frame(t){
 }
 const inProgress=()=>mode!=='result'&&!!state?.turn;
 GameUI.mount({
-  sound:()=>prefs.sound,toggleSound:()=>$('sound').click(),
+  sound:()=>prefs.sound,toggleSound,
   id:'maze',dialog,ready:()=>loaded,pauseId:'stop',
   hero:()=>state?.hero??Club.load().hero,traits:()=>Club.perks.maze,
   settings:{label:'Выбрать зал',current:()=>selected,apply:start,

@@ -2,6 +2,7 @@
 const by=id=>document.getElementById(id);
 const modal=document.querySelector('dialog'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let state=Draft.start(Club.load().hero),ready=false,frame=0;
+let sipTimer;
 const recordKey=()=> Club.key('barevich.draft.1.')+state.hero+'.'+Number(state.extra);
 function record(){
   try{
@@ -21,6 +22,7 @@ function resume(){modal.close()}
 function showOrder(next){
   if(!ready)return;
   ready=false;
+  clearTimeout(sipTimer);
   cancelAnimationFrame(frame);
   modal.close();
   return GameLoader.during(()=>BarArt.loadGuest(next),()=>{
@@ -119,6 +121,7 @@ function autoNext(){
   return !!state.result&&!state.over&&Draft.refillsLeft(state)===0;
 }
 function paint(){
+  clearTimeout(sipTimer);
   const now=performance.now();
   if(state.open){
     advance(now);
@@ -128,10 +131,15 @@ function paint(){
   const settle=reduced.matches?0:Math.max(0,1-elapsed/280);
   const served=state.result&&!state.result.spill?1-settle*settle:0;
   const reaction=state.result&&!reduced.matches?Math.min(1,elapsed/440):1;
+  // Гости пьют по очереди. Между глотками статичная сцена не требует перерисовки.
+  const beat=1050;
+  const sipping=reduced.matches?0:[0,-1,2,-1,1,-1][Math.floor(now/beat)%6];
   BarArt.draw(state,state.liquid,state.foam+fall*settle*settle,state.open?state.flow:0,
-    handlePosition(now),reduced.matches?0:now,served,reaction);
+    handlePosition(now),reduced.matches?0:now,served,reaction,sipping);
   if(state.open||settle>0||reaction<1)frame=requestAnimationFrame(paint);
   else if(autoNext()&&!modal.open)submit();
+  else if(!reduced.matches&&!state.over&&!modal.open&&!document.hidden)
+    sipTimer=setTimeout(()=>{if(ready&&!modal.open&&!document.hidden)paint()},beat-now%beat+1);
 }
 function redraw(){
   cancelAnimationFrame(frame);
@@ -277,7 +285,12 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{if(e.code==='Space')stop('key')});
 window.addEventListener('blur',()=>stop(source,true));
 window.addEventListener('pagehide',()=>stop(source,true));
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(source,true)});
+function refreshScene(){
+  if(!ready||modal.open||state.over||document.hidden)return;
+  cancelAnimationFrame(frame);paint()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(source,true);else refreshScene()});
+reduced.addEventListener('change',refreshScene);
 const inProgress=()=>!state.over&&!!(state.index||state.pulls||state.result);
 GameUI.mount({
   id:'draft',dialog:modal,host:document.querySelector('header'),pauseId:'help',
@@ -288,7 +301,7 @@ GameUI.mount({
 });
 by('gameNav').append(by('book'));
 modal.oncancel=e=>{if(state.over)e.preventDefault()};
-modal.onclose=()=>{if(autoNext())submit()};
+modal.onclose=()=>{if(autoNext())submit();else refreshScene()};
 GameLoader.run(BarArt.load(state),()=>{
   render();
   BarArt.resize();

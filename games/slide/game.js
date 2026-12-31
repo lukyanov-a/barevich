@@ -207,13 +207,15 @@ function measure(e){
   if(value&&e.type==='pointermove')frame=requestAnimationFrame(settleMeter);
   draw()
 }
-canvas.onpointerdown=e=>{
+const field=document.querySelector('main');
+field.onpointerdown=e=>{
   if(locked()||drag||e.button||!e.isPrimary)return;
-  canvas.setPointerCapture(e.pointerId);
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,tap:true,side,start:e.clientY/canvas.clientHeight,samples:[]};measure(e)
+  if(e.target!==canvas&&e.target!==$('service'))return;
+  field.setPointerCapture(e.pointerId);
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,tap:e.target===canvas,side,start:e.clientY/canvas.clientHeight,samples:[]};measure(e)
 };
-canvas.onpointermove=e=>{if(drag?.id===e.pointerId)measure(e)};
-canvas.onpointerup=e=>{
+field.onpointermove=e=>{if(drag?.id===e.pointerId)measure(e)};
+field.onpointerup=e=>{
   if(drag?.id!==e.pointerId)return;
   measure(e);
   const order=drag.tap?scene.orderAt(state,drag.x,drag.y):undefined;
@@ -223,7 +225,7 @@ canvas.onpointerup=e=>{
   else if(force)launch();
   else{hint();draw()}
 };
-canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+field.onpointercancel=field.onlostpointercapture=e=>{
   if(drag?.id===e.pointerId)cancel()
 };
 window.addEventListener('keydown',e=>{

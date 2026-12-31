@@ -2,7 +2,7 @@
 const by=id=>document.getElementById(id);
 const scene=by('scene'),dialog=document.querySelector('dialog');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const names=['пусто','пробка','бирдекель','открывалка','бутылка','кружка','бочка','кран','колонна','котёл','пивоварня','золотая кружка'];
+const names=['пусто',...Catalog.find(card=>card.id==='relics').artifacts];
 const seed=()=>Math.floor(Math.random()*4294967296);
 const profile=Club.load();
 const saved=profile.relics;
@@ -28,7 +28,6 @@ function describe(){
     player:{label:'Свободные клетки',detail:free+' / 16',value:free,max:16,segments:8},score:state.score,
     target:{name:'Ступень',detail:tier+' / '+Relics.goal,icon:'cup',label:'Ступень',value:tier,max:Relics.goal}
   });
-  by('undo').disabled=!previous||!!state.end;
   const rows=[];
   for(let i=0;i<16;i+=4)rows.push(state.cells.slice(i,i+4).map(n=>names[n]).join(', '));
   scene.setAttribute('aria-label',rows.join('. '));
@@ -50,15 +49,14 @@ function overlay(next){
   cancelAnimationFrame(frame);Art.frame(state);
   mode=next;pointer=null;
   if(!mode){dialog.close();return}
-  const heading=({chain:'Цепочка артефактов',lost:'Ходы закончились',won:'Золотая кружка собрана',pause:'Пауза'})[mode];
+  const heading=({lost:'Ходы закончились',won:'Золотая кружка собрана',pause:'Пауза'})[mode];
   dialog.setAttribute('aria-label',heading);
   dialog.querySelector('h2').textContent=heading;
   by('totals').hidden=!state.end;
   if(state.end)by('totals').innerHTML=GameUI.result({score:state.score,record:Club.load().best.relics??0,
     stats:[['Ходы',state.turn],['Ступень',Math.max(...state.cells)+' / '+Relics.goal]]});
-  Art.guide(mode==='chain'?'pause':mode,state);
-  if(mode==='chain')GameUI.actions(by('choices'),[['Назад',resume]]);
-  else GameUI.actions(by('choices'),[state.end?['Ещё раз',restart,'restart']:['Продолжить',resume,'resume']],state.end?'result':'pause');
+  Art.guide(mode,state,by('guide'));
+  GameUI.actions(by('choices'),[state.end?['Ещё раз',restart,'restart']:['Продолжить',resume,'resume']],state.end?'result':'pause');
   if(!dialog.open)dialog.showModal();
   by('choices').firstChild.focus()
 }
@@ -101,7 +99,6 @@ function undo(){
   state=previous;previous=null;save();Art.frame(state);effect(340);
   GameUI.say([Club.heroes[heroId],'Сотрите это с камер.','Вчера бы такую кнопку.','А с тостом так можно?'])
 }
-by('undo').onclick=undo;
 function pause(){if(enabled&&!state.end)overlay('pause')}
 function resume(){overlay('')}
 function restart(){
@@ -111,10 +108,17 @@ function restart(){
 GameUI.mount({
   toggleSound,soundOnlyInPause:true,
   id:'relics',dialog,ready:()=>enabled,
+  pauseAction:()=>({id:'undo',label:'Отменить ход',disabled:!previous,run(){resume();undo()}}),
+  ruleIcon(row,key){
+    if(key!=='chain')return;
+    const diagram=by('guide').cloneNode();
+    diagram.removeAttribute('id');
+    Art.guide('pause',state,diagram);
+    row.classList.add('relic-chain');row.append(diagram)
+  },
   hero:()=>heroId,traits:()=>Club.perks.relics,progress:()=>!state.end&&!!state.turn,
   pause,freeze:()=>{pause();return dialog.open},resume,restart,change:restart
 });
-by('prize').onclick=()=>{if(enabled&&!state.end)overlay('chain')};
 dialog.oncancel=e=>{e.preventDefault();if(!state.end)overlay('')};
 const keys={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
   KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};

@@ -37,8 +37,11 @@ const Art=(()=>{
     }
     g.restore()
   }
+  // Справа от поля оставляем на кирпичной стене только вывеску с хмелем.
+  const background=new Path2D('M1312 101 L1344 61 V45 Q1344 26 1363 26 H1468 L1485 7 L1504 26 H1602 Q1624 26 1624 46 V61 L1655 101 V207 L1623 245 H1344 L1312 207 Z');
+  background.rect(0,0,1306,941);
   function frame(s,anim,elapsed=0){
-    g.drawImage(bar,0,0);
+    g.save();g.clip(background);g.drawImage(bar,0,0);g.restore();
     g.fillStyle='#190702';g.fillRect(516,63,757,802);
     for(let i=0;i<16;i++)drawTile(i,0);
     const lit=Math.floor((Math.max(...s.cells)-1)/2);
@@ -67,8 +70,8 @@ const Art=(()=>{
       }
     }
   }
-  function guide(mode,s){
-    const ctx=document.querySelector('#guide').getContext('2d');
+  function guide(mode,s,canvas){
+    const ctx=canvas.getContext('2d');
     ctx.clearRect(0,0,1100,406);
     const gold='#ffd580';
     function line(...points){

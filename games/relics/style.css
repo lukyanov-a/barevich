@@ -5,9 +5,10 @@ main{width:min(100vw,calc(var(--field-height)*1672/941));aspect-ratio:1672/941;p
 canvas{display:block;width:100%;touch-action:none}
 main.bar-sides{
   --side:calc((100vw - 100%)/2);--offset:calc(-1*var(--side));
-  touch-action:none;cursor:grab
+  isolation:isolate;touch-action:none;cursor:grab
 }
 main.bar-sides::before,main.bar-sides::after{pointer-events:auto}
+main.bar-sides::after{width:calc(var(--side) + 22%);z-index:-1}
 main.bar-sides:active{cursor:grabbing}
 #gameNav .speaking{display:none}
 button,a{cursor:pointer;display:grid;place-items:center;width:clamp(36px,4cqw,76px);aspect-ratio:1;border:2px solid #ea9c39;border-radius:26%;background:linear-gradient(#643319,#2a100a 70%);box-shadow:inset 0 0 0 2px #331309,0 3px 0 #461f0c,0 5px 8px #150301b0;color:#ffe3a3;touch-action:manipulation;padding:0;transition:filter .12s,transform .12s}
@@ -16,24 +17,14 @@ button:disabled{cursor:default;filter:saturate(.25) brightness(.65)}
 button:enabled:active,a:active{transform:translateY(2px) scale(.96)}
 :focus-visible{outline:3px solid white;outline-offset:3px}
 svg{width:60%;height:60%}
-/* Непрозрачная кнопка закрывает стрелки на рисунке стойки. */
-#undo{
-  position:absolute;left:87.35%;top:87.7%;translate:-50% -50%;
-  width:13.4%;height:15.6%;min-height:44px;aspect-ratio:auto;border-radius:1.35cqw;
-  background:linear-gradient(#ffe49c,#ffc14e 52%,#ed9422);color:#381506;border-color:#ffe098;
-  box-shadow:inset 0 0 0 .28cqw #773508,0 0 0 .3cqw #210903,0 .45cqw 0 #763506,0 .65cqw .6cqw #100303
-}
-#undo:disabled{background:linear-gradient(#754627,#351609);color:#ffe3a3}
-#prize{position:absolute;left:79%;width:20%;top:28%;height:46%;border:0;background:transparent;box-shadow:none;aspect-ratio:auto}
-#prize:hover{box-shadow:inset 0 -7px 12px -8px #ffcf52}
+#gameSheet .game-rules .relic-chain{flex-direction:column-reverse;gap:4px;color:#ffd26e;font-weight:bold}
+#gameSheet .game-rules .rule.relic-chain canvas{width:100%;touch-action:pan-y}
 dialog{background:linear-gradient(#3d180b,#1a0909);border:3px solid #d79a45;border-radius:22px;width:min(78vw,115dvh,950px);padding:2%;box-shadow:inset 0 0 0 4px #662d10,0 20px 85px #000b}
 dialog::backdrop{background:#110505c9;backdrop-filter:blur(4px)}
 #announcement{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-aspect-ratio:1/1){
   main{width:min(100vw,calc((var(--field-height) - 54px)*.92));overflow:hidden;aspect-ratio:auto;box-shadow:none}
   #scene{width:192%;margin-left:-52.5%;margin-top:54px}
-  #undo{top:24px;left:50%;width:44px;height:44px}
-  #prize{display:none}
   dialog{width:96vw}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none}}
