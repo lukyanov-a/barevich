@@ -16,7 +16,9 @@
       installed=true;prompt=null;installButton()
     })
   }
-  let state='loading',progress=0,waiting=false,details=false;
+  let state='loading',progress=0,details=false,version='',status='';
+  const checking='Проверяем обновления…';
+  let registration,waitingTimer,starting=false;
   function refresh(){
     if(!home)return;
     const button=el('offline'),online=navigator.onLine;
@@ -30,17 +32,21 @@
     button.setAttribute('aria-label',button.title);
     if(!details)return;
     el('appTitle').textContent=online?'Игра без интернета':'Нет интернета';
-    el('appMessage').textContent=ready?'Все 14 игр доступны без сети.'+
-      (waiting?' Обновление готово. Закрой все окна игры и открой её снова.':''):
+    el('appMessage').textContent=ready?'Все 14 игр доступны без сети.':
       !online?'Часть файлов ещё не сохранена. Загрузка продолжится при подключении к сети.':
       loading?'Сохраняем игры на устройстве · '+progress+'%. Можно играть, пока идёт загрузка.':
       'Не удалось сохранить все игры. Проверь подключение и свободное место на устройстве.';
-    el('appRetry').hidden=!online||state!=='partial'
+    el('appVersion').textContent=[version&&'Версия '+version,online&&status].filter(Boolean).join(' · ');
+    const retry=el('appRetry');
+    retry.hidden=!online||(!ready&&state!=='partial');
+    retry.disabled=starting||!!registration?.installing;
+    retry.textContent=state==='partial'?'Повторить загрузку':registration?.waiting?'Применить обновление':'Проверить обновления'
   }
   function show(title,message){
     details=!title;
     el('appTitle').textContent=title||'';
     el('appMessage').textContent=message||'';
+    el('appVersion').textContent='';
     el('appRetry').hidden=true;
     refresh();
     el('appPanel').showModal()
@@ -57,13 +63,39 @@
       try{await event.prompt()}catch{show('Установить игру','Открой меню браузера и выбери установку приложения.')}
     };
     el('appBack').onclick=()=>el('appPanel').close();
-    el('appRetry').onclick=()=>start();
+    el('appRetry').onclick=()=>start(true);
     el('offline').hidden=false;
     el('offline').onclick=()=>show();
     refresh()
   }
-  let starting=false;
-  async function start(){
+  function applyWaiting(){
+    clearTimeout(waitingTimer);
+    if(!home||!registration?.waiting)return;
+    status='Обновление готово. Выйди из открытых партий в меню.';
+    // Даём меню завершить запросы к прежней версии перед переключением.
+    function activate(){
+      if(!registration.waiting)return;
+      registration.waiting.postMessage({type:'apply-update'});
+      waitingTimer=setTimeout(activate,5000)
+    }
+    waitingTimer=setTimeout(activate,1500);
+    refresh()
+  }
+  function watchUpdate(){
+    const worker=registration.installing;
+    if(!worker)return;
+    if(registration.active)status='Загружаем обновление…';
+    refresh();
+    worker.addEventListener('statechange',()=>{
+      if(worker.state==='redundant'){
+        if(!registration.active)state='partial';
+        else status='Не удалось загрузить обновление. Попробуй ещё раз.'
+      }
+      if(worker.state==='installed')applyWaiting();
+      refresh()
+    })
+  }
+  async function start(manual=false){
     if(starting)return;
     if(!window.isSecureContext||!navigator.serviceWorker){
       state='partial';refresh();return
@@ -72,28 +104,32 @@
     starting=true;
     if(state!=='ready'){state='loading';refresh()}
     try{
-      const reg=await service.register(new URL('push-worker.js',root),{updateViaCache:'none'})
-        .catch(()=>service.getRegistration());
-      if(!reg)throw Error();
-      const worker=reg.active||reg.installing;
-      if(!worker)throw Error();
-      if(!reg.active){
-        worker.addEventListener('statechange',()=>{
-          if(worker.state==='redundant'&&!reg.active){state='partial';refresh()}
-        })
+      if(!registration||!(registration.active||registration.installing)){
+        registration=await service.register(new URL('push-worker.js',root),{updateViaCache:'none'})
+          .catch(()=>service.getRegistration());
+        if(!registration)throw Error();
+        registration.addEventListener('updatefound',watchUpdate);
+        watchUpdate()
       }
-      function update(){
-        waiting=!!reg.waiting;
-        refresh()
-      }
-      update();
-      reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',update));
-      if(reg.installing)reg.installing.addEventListener('statechange',update);
+      const reg=registration;
+      if(!reg.active&&!reg.installing)throw Error();
       const prepare=active=>active.postMessage({type:'prepare-offline'});
-      if(reg.active)prepare(reg.active);
-      else service.ready.then(current=>prepare(current.active)).catch(()=>{})
+      if(!reg.active){
+        service.ready.then(current=>prepare(current.active)).catch(()=>{});
+        return
+      }
+      prepare(reg.active);
+      if(reg.waiting)return applyWaiting();
+      if(!navigator.onLine||reg.installing)return;
+      status=checking;refresh();
+      try{
+        // Браузер сверяет обработчик и импортированный список файлов с сервером.
+        await reg.update();
+        if(reg.waiting)applyWaiting();
+        else if(!reg.installing&&status===checking)status=manual?'Установлена последняя версия.':''
+      }catch{status='Не удалось проверить обновления. Попробуй ещё раз.'}
     }catch{state='partial';refresh()}
-    finally{starting=false}
+    finally{starting=false;refresh()}
   }
 
   // Держим экран включённым только во время видимой партии.
@@ -129,14 +165,24 @@
     if(!home)watchScreen();
     if(!web)return;
     if(home)menu();
-    navigator.serviceWorker?.addEventListener('message',({data})=>{
-      if(data?.type!=='offline')return;
+    // Если браузер не разрешил обработчику открыть меню заново, обновим его здесь.
+    if(home&&navigator.serviceWorker?.controller){
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{
+        setTimeout(()=>location.reload(),1500)
+      },{once:true})
+    }
+    navigator.serviceWorker?.addEventListener('message',({data,source})=>{
+      if(data?.type!=='offline'||source!==navigator.serviceWorker.controller)return;
+      version=data.version?.slice(0,8)||'';
       state=data.state;
       progress=Math.floor(100*data.count/data.total);
       refresh()
     });
     window.addEventListener('offline',refresh);
     window.addEventListener('online',()=>{refresh();start()});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)start()});
+    window.addEventListener('pageshow',event=>{if(event.persisted)start()});
+    if(home)setInterval(()=>{if(!document.hidden)start()},5*60*1000);
     start()
   },{once:true})
 })();

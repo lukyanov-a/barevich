@@ -1,6 +1,6 @@
 // Создано командой node tools/offline.cjs
 self.offlineBundle={
-  "version": "2ddc1728f9ffc5943660d9e490b082424a9caea066e54942359e4bbf440e6242",
+  "version": "3b9846b09a352b411612a320153d4f436222bc035dd9805e19e49dd185eb81c2",
   "files": {
     "assets/audio/intro.mp3": "ygpxsABFGIu/iRcc3Hbdr/fqctY+UYvYJKhghMJAEpc=",
     "assets/avatars/Виталя.webp": "RwXbK5VlD8nWnl4op0/2q2hxoRZbOJ+03gUttbapKDs=",
@@ -486,11 +486,11 @@ self.offlineBundle={
     "games/wash/model.js": "84TADkazP9OIt2I852vhFePM5n0EAvkR2htoBFkWHro=",
     "games/wash/scene.js": "6LDjB6RdBPvuSc6f3YDZLf8BdDFx9YWIHY6NihHVYf8=",
     "games/wash/style.css": "HM4zaaUmKWSHkCjKthzFYuK4hM+3bEZQgByadqdNKgA=",
-    "index.html": "ti3xqXwwLzZlEf23S3c9NGMLDV2uQX/AnPUAlGUxXrs=",
+    "index.html": "J8FePOiT3r+I3I7nVdNBCocvh48oQPeEhEC5O9LjMz0=",
     "manifest.webmanifest": "l115W3LG/+bf3ABzS7Wg3ro3AnjAJ+/ZR8tsgbvqG5s=",
     "menu/base.css": "x/uJWsoSk/JgKtd5+llOJ9fB8G3SfZsQHAp0NXBRNfs=",
     "menu/catalog.js": "C5tgcoSDkw/iXR2LH3asIdsjz0KV4knwTuRfOZnTBeE=",
-    "menu/hall.css": "Gz/7cCfWFWjrAA42lT0KxkHpOCr1Nb2ZAy4VECWDE0I=",
+    "menu/hall.css": "vuM92MIR+XSaJYETwJ7CC5v9dieS/CnLud8TkTM44iQ=",
     "menu/hall.js": "7EvhqTgSkcd+eHhvjwm3K4HdVCaTArqWNISJ5MlCcX0=",
     "menu/push.js": "VMSrvXJcYJUYDslylfNkQwvdBds/DGNQOgZqLm+SQ3c=",
     "shared/album.js": "ITKza3EQZwE3YTIeq7j1gYMguxzfdl3/LMHT14gHiLY=",
@@ -503,13 +503,13 @@ self.offlineBundle={
     "shared/guest-sprites.js": "J334Md6f0haXN0mfYDrjHiNMndz9RVKgRoBJmuCt1Ew=",
     "shared/loading.css": "XPc3vFLSixk5CNqlLjUTqlQkMpAOGAPZ/s+C4iZ+fC0=",
     "shared/loading.js": "gIp8WELeVCl+Zv1nIkGm8eJmjhr0I4Rg2Pj9HJ4aQNY=",
-    "shared/offline.js": "//Xw+Pep7NSodquMUA0qfngl29VUYfIJcO7HBS+qIsc=",
+    "shared/offline.js": "8/LxLlwwa+plcOCU8smUOmopt5h9ySKhBhFdwKke2tw=",
     "shared/opponents.css": "+dDk6mMb6mBpegypeMSJbKN1GFj6SZMIgnoMfb2iLMY=",
     "shared/pad.css": "CUT3vKpONgd8CwOGsHc2Tb9CyMWEX/EGB2vAQ65brUk=",
     "shared/pad.js": "dJ3g2+Kd7MnOPSOFUcJaDb1CrfG2yAa5M3SEPkcuDJ8=",
     "shared/pause.css": "YJe0pZHS9xv34goQ4fx6x6cnLml7N1i28QUx9Q/dUNA=",
     "shared/pause.js": "TKWYSztCszIh6zkROU2ROkKtbqFq5P9NAKHXe9mPNF8=",
-    "shared/pwa.js": "4ftCOgbq1Slis8w0uDuPg/R6sz4FfeIQBtA0qTWjMsU=",
+    "shared/pwa.js": "J4TnKgNEDRgl7Qmrdhl1vZQqvTx++xeANHjg875de8k=",
     "shared/scoreboard.css": "MfVSPjpjE9ZqeRIQvTZchmNdv9yAOIynbuQSZLzli5c=",
     "shared/scoreboard.js": "mdo10UoUrDuZ5N/RsKGzsPf5ahV3DRep7drEQVznLaM=",
     "shared/sprites.js": "cshCYv63pV1oFGbvY9jBRfsuKGW9QgWY6ZKhMvZpqPM="

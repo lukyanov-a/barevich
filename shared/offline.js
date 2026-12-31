@@ -17,7 +17,7 @@
   let preparing,complete=false;
   async function report(state,count){
     const pages=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-    for(const page of pages)page.postMessage({type:'offline',state,count,total:all.length})
+    for(const page of pages)page.postMessage({type:'offline',version,state,count,total:all.length})
   }
   // Имя файла может остаться прежним. Ключ включает контрольную сумму содержимого.
   async function download(cache,entry,reuse){
@@ -57,11 +57,27 @@
     if(failed)throw failed;
     if(entries===all)await report('ready',count)
   }
-  // При первой установке сначала делаем доступными меню и код всех игр.
-  // При обновлении старая версия обслуживает вкладки до полной готовности новой.
-  self.addEventListener('install',event=>{
-    event.waitUntil(self.registration.active?fill(all,true):fill(shell))
-  });
+  // Переключаем все окна вместе. Даже свёрнутую партию оставляем на старой версии.
+  const isMenu=client=>{
+    const url=new URL(client.url);
+    url.search='';url.hash='';
+    return url.href===root||url.href===root+'index.html'
+  };
+  let menus=[],applying=false;
+  async function applyUpdate(){
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const pages=windows.filter(page=>page.url.startsWith(root));
+    if(applying||pages.some(page=>!isMenu(page)))return;
+    applying=true;
+    menus=pages.map(page=>page.id);
+    self.skipWaiting().catch(()=>{applying=false})
+  }
+  async function install(){
+    if(!self.registration.active)return fill(shell);
+    await fill(all,true);
+    await applyUpdate()
+  }
+  self.addEventListener('install',event=>event.waitUntil(install()));
   async function prepare(){
     if(complete)return report('ready',all.length);
     if(!preparing){
@@ -75,8 +91,19 @@
     }
     return preparing
   }
-  self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+  async function activate(){
+    await self.clients.claim();
+    // Старое меню ещё не умеет обновляться. Не ждём навигацию внутри activate:
+    // её запросы обслужит уже активный обработчик.
+    for(const id of menus){
+      const page=await self.clients.get(id);
+      if(page&&isMenu(page))page.navigate(page.url).catch(()=>{})
+    }
+  }
+  self.addEventListener('activate',event=>event.waitUntil(activate()));
   self.addEventListener('message',event=>{
+    if(event.data?.type==='apply-update'&&event.source&&isMenu(event.source)&&
+      self.registration.waiting)event.waitUntil(applyUpdate());
     if(event.data?.type==='prepare-offline')event.waitUntil(prepare())
   });
 
