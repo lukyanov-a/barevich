@@ -268,7 +268,6 @@ $('resume').onclick=restart;
 dialog.oncancel=e=>e.preventDefault();
 window.addEventListener('resize',()=>{if(state){if(drag)cancel();scene.resize();draw()}});
 window.addEventListener('blur',()=>{if(drag)cancel();if(motion)GameUI.pause()});
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 GameUI.mount({
   id:'slide',dialog,ready:()=>!!state,hero:()=>state?.hero??Club.load().hero,traits:()=>Club.perks.slide,
   freeze:()=>{paused=true;if(drag)cancel();cancelAnimationFrame(frame);return true},

@@ -18,7 +18,8 @@ function direction(){
   return [...pressed.values()].at(-1)??(state.tick<tapUntil?tap:0);
 }
 const venueArt=name=>(name==='room'?'../../assets/pub/':'../../assets/tray/')+name;
-const locations=Object.keys(Delivery.venues);
+const halls=Catalog.find(c=>c.id==='tray').modes;
+const locations=Object.keys(halls.venues);
 const warnings={
   cue:'Бильярдист',shirt:'Гость',crate:'Тяжёлый ящик',fan:'Болельщик',
   pretzel:'Корзина',camera:'Фотограф',accordion:'Аккордеон',flowers:'Букет',
@@ -32,7 +33,8 @@ function showVenue(){
 }
 function changeVenue(i){
   const p=Club.load();
-  p.trayVenue=locations[i];Club.save(p);restart(locations[i])
+  p.trayVenue=locations[i];p.tray=null;Club.save(p);
+  modal.close();reset(locations[i])
 }
 function hud(){
   GameUI.score({
@@ -200,10 +202,7 @@ GameUI.swipe(document.querySelector('canvas'),{
 const keys={KeyA:-1,KeyD:1,ArrowLeft:-1,ArrowRight:1};
 GameUI.mount({
   settings:{label:'Выбрать зал',current:()=>locations.indexOf(state.venue),prepare:(i,stage)=>loadArt(locations[i],stage),apply:changeVenue,
-    options:()=>{
-      const best=Club.load().trayBest;
-      return locations.map(id=>[Delivery.venues[id].name,'Рекорд '+(best?.[id]??0)])
-    }},
+    options:()=>halls.options()},
   toggleSound:()=>document.getElementById('audio').click(),
   id:'tray',dialog:modal,ready:()=>!!state,
   hero:()=>state?.hero??Club.load().hero,traits:()=>Club.perks.tray,
@@ -228,7 +227,6 @@ for(const dir of [-1,1]){
     if(e.detail===0){press('click',dir);pressed.delete('click')}
   };
 }
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 window.addEventListener('pagehide',()=>{if(running){stop();save()}});
 window.addEventListener('blur',()=>{if(running)GameUI.pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)GameUI.pause()});
@@ -247,10 +245,13 @@ function loadArt(venue,stage){
   return GameLoader.bundle(art,urls,stage)
 }
 const profile=Club.load();
-GameLoader.run(loadArt(profile.tray&&!profile.tray.end?profile.tray.venue||'room':preferredVenue(profile)),()=>{
+const picked=GameUI.launchMode('tray');
+const initialVenue=locations[picked]??(profile.tray&&!profile.tray.end?profile.tray.venue||'room':preferredVenue(profile));
+GameLoader.run(loadArt(initialVenue),()=>{
   draw=makeScene(document.querySelector('canvas'),art);
   const p=Club.load();
-  if(p.tray&&!p.tray.end){
+  if(picked!=null)changeVenue(picked);
+  else if(p.tray&&!p.tray.end){
     sound=p.sound;state=Delivery.restore(Club.resume(p,'tray'));showVenue();GameUI.sync();render();
   }else reset();
   requestAnimationFrame(loop);

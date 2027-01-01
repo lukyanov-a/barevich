@@ -235,7 +235,6 @@ window.addEventListener('resize',()=>{
   draw()
 });
 window.addEventListener('blur',()=>{cancel();if(flight)GameUI.pause()});
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 GameUI.mount({
   toggleSound:()=>document.getElementById('sound').click(),
   restartLabel:'Сменить соперника',

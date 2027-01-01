@@ -69,4 +69,4 @@ self.addEventListener('message',event=>{
 
 // Один обработчик на всю область приложения. Подписка для работы без сети не нужна.
 if(typeof importScripts==='function')importScripts('shared/offline-files.js','shared/offline.js');
-// 20947e8c3252f838a4f8ec0580e2135c32557c43045db8b6b65498633eacf1ea
+// 8f396a8c2f17cab587e5beadb77155e2b35074a915057fa7d66ca2214763eb9b

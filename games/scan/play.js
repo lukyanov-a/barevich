@@ -523,7 +523,6 @@ function shoot() {
 dialog.oncancel=e=>e.preventDefault();
 $('#resume').onclick=restart;
 window.addEventListener('pagehide',save);
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)GameUI.pause()});
 function turn(direction) {
   if (phase !== 'play' || paused || portrait.matches || drag || topStep()) return;

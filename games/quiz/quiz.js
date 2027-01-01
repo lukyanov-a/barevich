@@ -82,7 +82,7 @@ function ladder(step) {
   }
 }
 
-async function start() {
+async function start(saved) {
   if (dialog.open) dialog.close();
   dialog.classList.remove('has-result');
   paused = false;
@@ -90,11 +90,11 @@ async function start() {
   profileButton.setAttribute('aria-label', 'Сменить героя · ' + hero);
   avatar.alt = hero;
   avatar.src = '../../assets/avatars/' + hero + '.webp';
-  for (const button of document.querySelectorAll('.helps button')) button.disabled = false;
-  await openQuestion(1);
+  for (const button of document.querySelectorAll('.helps button')) button.disabled = !!saved?.used?.includes(button.id);
+  await openQuestion(saved?.level ?? 1, saved);
 }
 
-async function openQuestion(number) {
+async function openQuestion(number, saved) {
   phase = 'loading';
   syncAdvance();
   $('main').inert = true;
@@ -105,6 +105,7 @@ async function openQuestion(number) {
   $('#answers').hidden = true;
   level = number;
   try {
+    if (saved?.index != null) decks.set(number, {order:[saved.index], last:null});
     question = await drawQuestion(number);
   } catch {
     quizParts.delete(number);
@@ -117,10 +118,14 @@ async function openQuestion(number) {
   $('#take').hidden = $('#take').disabled = level === 1;
   $('#question').textContent = question.question;
   $('#question').className = question.question.length > 58 ? 'long' : question.question.length > 39 ? 'medium' : '';
-  options = shuffle([0,1,2,3]).map((id, index) => {
+  options = (saved?.order ?? shuffle([0,1,2,3])).map((id, index) => {
     const button = document.createElement('button');
     const label = document.createElement('span');
     button.className = 'answer';
+    if (saved?.out?.includes(id)) {
+      button.classList.add('out');
+      button.disabled = true;
+    }
     button.innerHTML = '<b>' + letters[index] + '</b>';
     label.textContent = question.answers[id];
     button.append(label);
@@ -135,8 +140,9 @@ async function openQuestion(number) {
   GameUI.sync();
   $('.helps').hidden = false;
   $('#answers').hidden = false;
-  select(null);
+  select(saved?.selected ?? null);
   $('main').inert = false;
+  if (saved?.confirmed) confirmAnswer();
 }
 
 function select(index) {
@@ -267,6 +273,15 @@ document.addEventListener('keydown', event => {
 });
 
 GameUI.mount({
+  snapshot() {
+    if (!level) return;
+    if (phase === 'finished') return null;
+    const used = [...document.querySelectorAll('.helps button:disabled:not(#take)')].map(b => b.id);
+    if (phase === 'loading' || phase === 'error') return {level, used};
+    // Вопрос и ответы остаются в файле игры.
+    return {level, used, selected, index:decks.get(level).last, confirmed:phase !== 'playing',
+      order:options.map(o => o.id), out:options.filter(o => o.button.classList.contains('out')).map(o => o.id)};
+  },
   id: 'quiz', dialog, host: $('main'), status: profileButton,
   hero: () => Club.load().hero, traits: () => Club.perks.quiz,
   ready: () => ['playing', 'praise', 'result'].includes(phase),
@@ -287,6 +302,6 @@ GameUI.mount({
   restart: start, change: start
 });
 profileButton.onclick = GameUI.choose;
-window.addEventListener('barevich-ready', start, {once:true});
+window.addEventListener('barevich-ready', () => start(Club.load().quiz), {once:true});
 scene.srcset = scene.dataset.srcset;
 GameLoader.run(Promise.all([GameLoader.decode(scene), GameLoader.preload('compact/Дерево.webp')]));

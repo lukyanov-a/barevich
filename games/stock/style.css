@@ -1,0 +1,63 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;height:100dvh;background:#160705;color:#fff4bf;font:700 16px Arial,sans-serif;overflow:hidden;display:grid;place-items:center}
+[hidden]{display:none!important}
+button{padding:0;cursor:pointer;background:none;border:0;color:inherit;touch-action:manipulation}
+button:focus-visible{outline:3px solid white;outline-offset:-3px}
+#store{
+  position:relative;isolation:isolate;container-type:inline-size;touch-action:none;
+  width:min(100vw,calc(var(--field-height)*1536/918));aspect-ratio:1536/918;
+  box-shadow:0 0 30px #120300
+}
+#backdrop{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+#board,#plan{position:absolute;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));background:#130502}
+#board{left:30.4%;top:9.25%;width:43.6%;height:76.8%;gap:.16cqw}
+#board button{min-width:0;min-height:0;position:relative;touch-action:none}
+#board button:disabled{cursor:default}
+.tile,.packet{display:block;width:100%;height:100%;min-width:0;min-height:0;pointer-events:none}
+.tile{clip-path:polygon(10% 0,90% 0,100% 10%,100% 90%,90% 100%,10% 100%,0 90%,0 10%)}
+.tile:is(.t6,.t7,.t8){object-fit:contain;padding:5%;background:radial-gradient(#ffffff29,transparent 65%),#723016;border:.26cqw solid #fbba4f;box-shadow:inset 0 0 .7cqw #100505}
+.tile.t6{background-color:#173b50}
+.tile.t8{background-color:#62143c}
+#board :is(.placed,.wanted){--glow:#7fff09;filter:drop-shadow(0 0 .45cqw var(--glow))}
+#board .wanted{--glow:#ffbd18}
+#board :is(.placed,.wanted)::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border:.42cqw solid var(--glow);
+  border-radius:12%;box-shadow:inset 0 0 .65cqw var(--glow)
+}
+#board .wanted::after{border-color:#ffe75e;box-shadow:inset 0 0 1.2cqw #ffa000,0 0 .35cqw #ffb217}
+#board button:enabled:hover .tile{filter:brightness(1.2)}
+#board button:enabled:active .tile{scale:.95}
+[data-mode=dispatch] #board::after{
+  content:"";position:absolute;bottom:-5.5%;left:33.7%;width:7.6%;height:7.6%;pointer-events:none;
+  clip-path:polygon(27% 0,73% 0,73% 46%,100% 46%,50% 100%,0 46%,27% 46%);
+  background:linear-gradient(90deg,#ff9f00,#ffff8a,#ffb20a);filter:drop-shadow(0 0 5px orange)
+}
+#task{pointer-events:none}
+#order,#queue,#plan,#level,#rating,.amount{position:absolute;display:grid;place-items:center}
+#order{top:21%;left:78.5%;width:19%;height:31%;grid-template-rows:80% 20%;text-shadow:0 .2cqw .22cqw black}
+#order .tile{width:77%;filter:drop-shadow(0 0 .6cqw orange)}
+#order b,#level{font:900 2.45cqw/1 Georgia,serif;text-transform:uppercase;color:#ffd378}
+#queue{top:67.5%;height:15.5%;left:78.5%;width:19%;display:flex;align-items:center;justify-content:center;gap:3%}
+#queue .tile{width:0;max-width:42%;height:auto;aspect-ratio:.96;flex:1}
+#queue span{font:bold 4cqw/1 Arial;color:#ffbe47}
+#queue:has(img:nth-child(5)){gap:1%}
+#queue:has(img:nth-child(5)) span{font-size:1.55cqw}
+#plan{top:24.5%;left:78.5%;width:19.4%;height:34.6%}
+#level{left:92.58%;width:2.55%;height:3.8%;top:62.6%;font-size:2.3cqw;color:#210801;background:#ffb826;border-radius:20%}
+#rating{left:82%;width:12.6%;top:69%;height:7.4%}
+#rating[data-stars="2"]{left:90.7%;width:4%}
+#rating[data-stars="3"]{display:none}
+#rating[data-stars="1"]{left:86.2%;width:8.5%}
+#rating{backdrop-filter:grayscale(1) brightness(.5);border-radius:1cqw}
+/* Внутреннее поле 638 × 638 от точки (459, 230) исходного макета. */
+#box{position:absolute;left:29.883%;top:13.507%;width:41.5365%;aspect-ratio:1}
+.amount{left:94%;width:3%;height:4.7%;top:23.1%;background:#230c03;border-radius:.45cqw;font:900 2.35cqw/1 Georgia,serif;color:#ffdc94}
+.amount:nth-child(2){top:33.1%}
+.amount:nth-child(3){top:43.1%}
+.amount:nth-child(4){top:52.55%}
+.amount:nth-child(5){top:61.8%}
+#mode{position:absolute;bottom:3.75%;left:30%;width:44%;height:9%;border-radius:10px;display:flex;align-items:center;justify-content:space-between;padding:0 3%;font:bold 3.4cqw/1 Arial;color:#ffcf61;text-shadow:0 2px 3px #100}
+#mode::before{content:"‹"}
+#mode::after{content:"›"}
+#mode:hover{background:#ffbc351a}
+#mode:active{background:#ffc13342;transform:scale(.97)}

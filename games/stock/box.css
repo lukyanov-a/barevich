@@ -1,0 +1,64 @@
+#box {
+  container-type:inline-size;
+  isolation:isolate;
+  touch-action:none;
+  clip-path:polygon(5% 0,95% 0,104% 19%,104% 83%,97% 102%,3% 102%,-4% 83%,-4% 19%)
+}
+#box .snack {
+  display:block;
+  position:absolute;
+  translate:-50% -50%;
+  width:23%;
+  height:24%;
+  padding:0;
+  margin:0;
+  border:none;
+  background:none;
+  box-shadow:none;
+  touch-action:none;
+  cursor:grab;
+  transition:scale .14s
+}
+/* Тень лежит под пачкой. Браузер поворачивает сам спрайт без слоя фильтра. */
+#box .snack::before {
+  content:"";position:absolute;inset:2% -4% -10%;z-index:-1;
+  background:radial-gradient(ellipse closest-side,#210600da 50%,transparent)
+}
+#box .snack>* {pointer-events:none;width:100%;height:100%;object-fit:contain}
+#box .snack:disabled {pointer-events:none;filter:brightness(.52) saturate(.72)}
+#box .snack:focus-visible {outline:.7cqw solid white;outline-offset:0}
+#box.tracing .snack:enabled {filter:brightness(.6)}
+#box .snack:enabled:is(.picked,.reachable) {filter:none;z-index:12!important}
+#box .snack:enabled:is(.picked,.reachable)::before {
+  inset:var(--halo,-12%);
+  background:radial-gradient(ellipse closest-side,#fffab1 48%,#ffb109a6 70%,transparent)
+}
+#box .snack[data-type="5"]::before {--halo:-12% 9%;rotate:23deg}
+#box .snack[data-type="3"]::before {--halo:-12% 19%;rotate:22deg}
+#box .snack.picked {scale:1.1}
+#box .snack.picked::after {
+  content:"";position:absolute;right:50%;top:50%;translate:50% -50%;width:18%;aspect-ratio:1;
+  border-radius:50%;border:solid .45cqw white;background:#ffec96;box-shadow:0 0 0 .5cqw orange,0 0 2cqw #ff0
+}
+#box .thread {
+  position:absolute;inset:0;pointer-events:none;z-index:13;width:100%;height:100%;
+  stroke:#fff885;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;
+  fill:none;filter:drop-shadow(0 0 .52cqw #ff9a07) drop-shadow(0 .3cqw .24cqw #641d04)
+}
+#box .thread polyline+polyline {stroke-dasharray:.1 3;stroke-width:1.55}
+#box .chainCount {
+  position:absolute;translate:-50% -50%;pointer-events:none;z-index:14;
+  padding:1cqw 2cqw;white-space:nowrap;line-height:1;font-size:5cqw;font-weight:900;
+  color:#ffd958;background:#36190d;border:.55cqw solid #ffca60;border-radius:4cqw
+}
+#box .snack.flying {animation:stock-collect .23s ease-in both;z-index:15!important}
+@keyframes stock-collect {
+  from {scale:1;filter:brightness(1.3)}
+  to {translate:23cqw -20cqw;scale:.35;opacity:0}
+}
+@media(hover:hover) {
+  #box:not(.tracing) .snack:enabled:hover {scale:1.08}
+}
+@media(prefers-reduced-motion:reduce) {
+  #box .snack {transition:none}
+}

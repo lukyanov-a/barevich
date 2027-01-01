@@ -335,7 +335,6 @@ matchMedia(reduced.media).addEventListener('change',()=>{
   GameLoader.change((_,stage)=>scene.players.load(state.hero,state.rival,stage),null,draw)
 });
 window.addEventListener('pagehide',save);
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 window.addEventListener('blur',()=>{gesture=null;held.clear();tapFrames=0;if(playing())GameUI.pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing())GameUI.pause()});
 init();

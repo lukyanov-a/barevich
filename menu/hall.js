@@ -55,7 +55,7 @@ function releaseNotes(returning){
   el('releaseBack').onclick=()=>panel.close();
 
   // Старые сохранения ещё не содержат номера. Для нового игрока запоминаем стартовую версию.
-  function check(){
+  function showOnce(){
     if(document.hidden||innerWidth<=innerHeight)return;
     document.removeEventListener('visibilitychange',check);
     landscape.removeEventListener('change',check);
@@ -65,6 +65,12 @@ function releaseNotes(returning){
     if(seen!==null||returning)open();
     try{localStorage.setItem(key,String(version))}catch{}
   }
+  // После обновления несколько окон могут закончить загрузку меню одновременно.
+  function check(){
+    if(document.hidden||innerWidth<=innerHeight)return;
+    if(navigator.locks)navigator.locks.request(key,showOnce).catch(showOnce);
+    else showOnce()
+  }
   const landscape=matchMedia('(orientation: landscape)');
   document.addEventListener('visibilitychange',check);
   landscape.addEventListener('change',check);
@@ -73,23 +79,52 @@ function releaseNotes(returning){
 let selection=0;
 const selectionKey=Club.key('barevich.cover');
 try{selection=Math.max(0,Catalog.findIndex(({id})=>id===sessionStorage.getItem(selectionKey)))}catch{}
+const previewModes=new Map();
+function activeMode(modes,p,options=modes.options()){
+  const current=modes.current(p);
+  return Number.isInteger(current)&&options[current]?current:0
+}
+function chooseMode(){
+  const {modes,id}=Catalog[selection],options=modes.options();
+  const control=el('previewMode');
+  GameUI.modePicker(control.title,'',options,Number(control.dataset.index),i=>{
+    previewModes.set(id,i);
+    control.dataset.index=i;
+    control.querySelector('strong').textContent=modes.preview?.(i)??options[i][0];
+    el('gameSheet').close()
+  })
+}
 function launch(){
   if(location.protocol!=='file:'&&!navigator.onLine&&!navigator.serviceWorker?.controller){
     if(!el('offline').hidden)el('offline').click();
     return
   }
-  const {id}=Catalog[selection];
-  try{sessionStorage.setItem(selectionKey,id)}catch{}
-  location.href='games/'+id+'/index.html'
+  const {id,modes}=Catalog[selection],p=Club.load();
+  const picked=previewModes.get(id);
+  const change=picked!=null&&picked!==activeMode(modes,p);
+  let url='games/'+id+'/index.html';
+  try{
+    sessionStorage.setItem(selectionKey,id);
+    const key=Club.key('barevich.launch.'+id);
+    if(change)sessionStorage.setItem(key,String(picked));
+    else if(modes)sessionStorage.removeItem(key)
+  }catch{if(change)url+='#mode='+picked}
+  location.href=url
 }
 function feature(p){
-  const {id,name,cover,thumb,genre,pitch:goal}=Catalog[selection];
+  const {id,name,cover,thumb,genre,pitch:goal,modes}=Catalog[selection];
+  let picker='';
+  if(modes){
+    const options=modes.options(),i=previewModes.get(id)??activeMode(modes,p,options);
+    picker='<button id="previewMode" aria-haspopup="dialog" title="Выбрать '+modes.label.toLowerCase()+'" data-index="'+i+'">'+
+      '<span>'+modes.label+'</span><strong>'+(modes.preview?.(i)??options[i][0])+'</strong>'+icon('down')+'</button>'
+  }
   const [top,...rest]=name.split(' '),bottom=rest.join(' ');
   // Пока загружается новая обложка, под ней видна миниатюра из списка.
   const layers=[cover,thumb].map(src=>'url('+new URL(src,document.baseURI).href+')').join(',');
   return '<div class="artwork '+id+'" style="--cover:'+layers+'"></div>'+
     '<div class="pitch"><div class="genre">'+genre+(p.wins[id]?'<span>Рекорд · '+p.best[id]+'</span>':'')+'</div>'+
-    '<h1>'+top+' <strong>'+bottom+'</strong></h1><p>'+goal+'</p>'+
+    '<h1>'+top+' <strong>'+bottom+'</strong></h1><p>'+goal+'</p>'+picker+
     '<div class="start"><button class="gold" id="launch">'+icon('play')+'Играть</button>'+
     '<button id="rules">'+GameUI.icon('help')+'Как играть</button></div></div>'
 }
@@ -204,6 +239,7 @@ new ResizeObserver(coverGestures).observe(preview);
 el('hall').addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(!b)return;
+  if(b.id==='previewMode')chooseMode();
   if(b.id==='launch')launch();
   if(b.id==='rules')GameUI.help(Catalog[selection],launch);
   if(b.classList.contains('cover'))selectCover(Catalog.findIndex(({id})=>id===b.dataset.id))

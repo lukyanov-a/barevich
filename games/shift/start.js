@@ -47,5 +47,5 @@ async function init(){
 }
 GameLoader.run(init(),()=>{
   $('start').disabled=false;
-  begin()
+  begin(false,Club.load().shift)
 });

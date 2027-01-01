@@ -296,7 +296,6 @@ function suspend(){
 }
 window.addEventListener('blur',suspend);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 GameUI.mount({
   toggleSound:()=>document.getElementById('sound').click(),
   restartLabel:'Сменить бармена',

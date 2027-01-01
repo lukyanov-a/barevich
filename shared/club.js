@@ -37,6 +37,15 @@ const Club=(()=>{
     if(id==='tray'&&state.hero!==p.hero)next.shield=p.hero===1&&state.step===0;
     return next
   }
+  // Лабиринт и краны хранят выбор и рекорды отдельно от общего профиля.
+  function levelPrefs(gameId){
+    const maze=gameId==='maze',count=maze?3:2;
+    const prefs=read(key('barevich.'+gameId+'.1'),{});
+    if(Number.isInteger(prefs.level)&&prefs.level>=0&&prefs.level<count&&
+      prefs.best?.length===count&&(!maze||prefs.stars?.length===count))return prefs;
+    return {level:0,best:Array(count).fill(0),...(maze?{stars:[0,0,0]}:{})}
+  }
+  function saveLevelPrefs(gameId,prefs){write(key('barevich.'+gameId+'.1'),prefs)}
   // Настройка соперника живёт дольше партии. Нельзя играть против самого себя.
   function opponent(p,id){
     const i=p.opponents?.[id];
@@ -54,6 +63,8 @@ const Club=(()=>{
   const slideStats=[[100,100,100],[96,112,88],[104,92,108],[98,104,96],
     [94,88,112],[102,108,92],[106,96,104]].map(([power,accuracy,control])=>({power,accuracy,control}));
   const perks={
+    stock:['+10 ходов на старте','+2 хода за заказ','+25 очков за заказ','Каждая десятая плитка движется бесплатно',
+      'Видит сразу пять заказов','+3 хода за выдачу за 5 ходов или меньше','+100 очков за каждый третий заказ'].map(t=>'Выдача · '+t),
     scan:heroes.map(()=>'Каждый напиток возвращает одну потраченную попытку.'),
     quiz:heroes.map(()=>'Каждая из трёх подсказок доступна один раз за игру.'),
     slide:slideStats.map(h=>'Сила '+h.power+' · Точность '+h.accuracy+' · Контроль '+h.control),
@@ -78,21 +89,59 @@ const Club=(()=>{
   const cap={name:'Кепарь',cost:60,effect:'+5 п. п. к шансу нового сорта навсегда'};
   const types=['Лагер','IPA','Стаут','Пшеничное','Кисляк','Пилснер','Трипель','Портер','Гозе','Ламбик','Сезон','Медовое','Кёльш','Красный эль','Ячменное вино','Двойной IPA','Молочный стаут','Келлербир','Копчёное','Фруктовый эль'];
   const beers=Array.from({length:100},(_,i)=>types[i%20]+['',' · малина',' · вишня',' · кориандр',' · перец'][Math.floor(i/20)]);
+  const games=Object.keys(perks);
+  const fields=[...games,'stockLevels'];
+  const roundKey=key('barevich.round');
+  let round='{}',exited=false;
+  function takeRound(p){
+    const active={};
+    for(const field of fields)if(Object.hasOwn(p,field)){
+      active[field]=p[field];
+      delete p[field]
+    }
+    return active
+  }
+  // Старые версии записывали поле и уровни в постоянный профиль.
+  if(!profile){
+    const player=read(id,{});
+    if(Object.keys(takeRound(player)).length)write(id,player);
+    // Вкладка хранит партию только для перезагрузки той же страницы.
+    try{
+      const data=sessionStorage.getItem(roundKey);
+      if(data&&performance.getEntriesByType('navigation')[0]?.type==='reload'&&!GameLoader.home){
+        round=JSON.stringify(takeRound(JSON.parse(data)))
+      }else sessionStorage.removeItem(roundKey)
+    }catch{}
+  }
+  function checkpoint(active){
+    if(exited||profile)return;
+    round=JSON.stringify(active);
+    try{
+      if(round==='{}')sessionStorage.removeItem(roundKey);
+      else sessionStorage.setItem(roundKey,round)
+    }catch{}
+  }
   function load(){
-    const p={coins:0,hero:0,sound:true,best:{},wins:{},attempts:{},badges:{},book:{},goods:[0,0,0],visits:0,offer:null,...read(id,{})};
+    const p={coins:0,hero:0,sound:true,best:{},wins:{},attempts:{},badges:{},book:{},goods:[0,0,0],visits:0,offer:null,...read(id,{}),...JSON.parse(round)};
     // В прежних сохранениях номер 7 занимал квестодатель Баревич.
     if(!playable(p.hero))p.hero=0;
     return p
   }
-  const games=Object.keys(perks);
-  // При уходе со страницы обработчик pagehide может повторно сохранить партию.
-  let exitedGame=null;
-  const save=p=>write(id,exitedGame?{...p,[exitedGame]:null}:p);
+  function save(p){
+    if(exited)return;
+    const player={...p};
+    if(!profile)checkpoint(takeRound(player));
+    write(id,player)
+  }
   function leaveGame(gameId){
     if(!Object.hasOwn(perks,gameId))return;
-    exitedGame=gameId;
-    const profile=load();
-    if(profile[gameId]!=null)save(profile)
+    // Поздний pagehide уже не должен вернуть партию.
+    exited=true;
+    const active=JSON.parse(round);
+    active[gameId]=null;
+    if(gameId==='stock')delete active.stockLevels;
+    round=JSON.stringify(active);
+    try{sessionStorage.removeItem(roundKey)}catch{}
   }
   const count=p=>games.filter(id=>p.wins[id]>0).length;
   const size=p=>Object.keys(p.book).length;
@@ -148,7 +197,7 @@ const Club=(()=>{
     const coins=settle(p,id,win,score,hero);
     p.last={id,win,score,coins};visit(p);save(p);
   }
-  return {load,save,leaveGame,setSound,key,heroes,coaster,slideStats,resume,opponent,perks,selectHero,cap,price,buy,beers,count,visit,stamp,settle,sample,legacy,size,
+  return {load,save,checkpoint,levelPrefs,saveLevelPrefs,leaveGame,setSound,key,heroes,coaster,slideStats,resume,opponent,perks,selectHero,cap,price,buy,beers,count,visit,stamp,settle,sample,legacy,size,
     get persistent(){return persistent}};
 })();
 globalThis.Club=Club;

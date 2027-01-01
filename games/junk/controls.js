@@ -114,12 +114,15 @@ function update(now){
   hud();Track.draw(s,reduced.matches);
   if(s.mode==='gate'){
     sound(340,960,.3);
-    return modal('Рейс '+s.round+' закрыт','Фура пройдена!',stats()+
-      '<p>Продолжай на рекорд. В следующем рейсе препятствия ближе. Восстановится одна жизнь. Уже доставленный груз сохранится при поражении.</p>',
-      [['Следующий рейс',play],['Сдать груз',cash]])
+    return showGate()
   }
   if(s.mode==='end')return done();
   frame=requestAnimationFrame(update)
+}
+function showGate(){
+  modal('Рейс '+s.round+' закрыт','Фура пройдена!',stats()+
+    '<p>Продолжай на рекорд. В следующем рейсе препятствия ближе. Восстановится одна жизнь. Уже доставленный груз сохранится при поражении.</p>',
+    [['Следующий рейс',play],['Сдать груз',cash]])
 }
 function play(){
   Run.go(s);GameUI.sync();pointer=null;last=performance.now();elapsed=0;update(last)
@@ -176,13 +179,14 @@ window.addEventListener('pagehide',pause);
 function settleCargo(){
   if(s?.round&&s.mode!=='end'){cancelAnimationFrame(frame);cash()}
 }
-function prepare(){
+function prepare(saved){
   const p=Club.load();
-  s=Run.create(Math.random()*4294967296,p.hero,Club.count(p));
+  s=saved?.hero===p.hero?saved:Run.create(Math.random()*4294967296,p.hero,Club.count(p));
   Track.draw(s,reduced.matches);hud();GameUI.sync()
 }
 GameUI.mount({
   toggleSound:()=>{const p=Club.load();p.sound=profile.sound=!p.sound;Club.save(p)},
+  snapshot:()=>s?.mode==='end'?null:s,
   id:'junk',dialog,ready:()=>!!s,home:()=>s?.mode==='ready',
   hero:()=>s?.hero??profile.hero,traits:()=>Run.traits,
   pauseAction:()=>s.round&&{id:'deliver',label:'Сдать груз',icon:'trophy',run:cash},
@@ -191,4 +195,8 @@ GameUI.mount({
   restart,prepareHero:Track.loadHero,change:restart
 });
 window.addEventListener('resize',()=>{if(s){Track.resize();Track.draw(s,reduced.matches)}});
-GameLoader.run(Track.load(),()=>{prepare();play()});
+GameLoader.run(Track.load(),()=>{
+  prepare(Club.load().junk);
+  if(s.mode==='gate')showGate();
+  else play()
+});

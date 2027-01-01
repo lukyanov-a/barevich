@@ -1,7 +1,8 @@
 'use strict';
 const by=id=>document.getElementById(id);
 const modal=document.querySelector('dialog'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let state=Draft.start(Club.load().hero),ready=false,frame=0;
+const player=Club.load();
+let state=player.draft?.hero===player.hero?player.draft:Draft.start(player.hero),ready=false,frame=0;
 let sipTimer;
 const recordKey=()=> Club.key('barevich.draft.1.')+state.hero+'.'+Number(state.extra);
 function record(){
@@ -293,6 +294,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(source
 reduced.addEventListener('change',refreshScene);
 const inProgress=()=>!state.over&&!!(state.index||state.pulls||state.result);
 GameUI.mount({
+  snapshot:()=>state.over?null:state,
   id:'draft',dialog:modal,host:document.querySelector('header'),pauseId:'help',
   hero:()=>state.hero,traits:()=>Club.perks.draft,ready:()=>ready,
   helpGoal:()=>state.extra?'Набери '+state.goal+' очков и заверши сложную смену.':null,
@@ -309,6 +311,6 @@ GameLoader.run(BarArt.load(state),()=>{
     // Меняем только кадр. Повторный render() на итогах затронул бы награды.
     if(ready){BarArt.resize();cancelAnimationFrame(frame);paint()}
   }).observe(by('scene'));
-  ready=true;GameUI.sync();by('pour').disabled=false;
+  ready=true;GameUI.sync();by('pour').disabled=!!state.result;
   paint();if(location.hash==='#album')album()
 });

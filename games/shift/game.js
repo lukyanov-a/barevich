@@ -387,11 +387,16 @@ function hidePanel() {
   if(game && (queue.length || hasAutomaticAction(game)))continuePlay();
   else startClock();
 }
-function begin(next=false) {
+function begin(next=false,saved) {
   stopClock();
   stopMotion();
   feedback=null;
-  if(next){
+  const restore=saved?.game.hero===roster[chosen];
+  if(restore){
+    game=saved.game;
+    queue=saved.queue;
+    best=readBest(game.closing.timed);
+  }else if(next){
     const {wave,score,lives,hero}=game;
     game=newWave(wave+1,score,lives,hero,manualWaiter,game.closing.timed,game.away);
   }else{
@@ -400,10 +405,12 @@ function begin(next=false) {
   }
   barRow=game.seat;
   resetClock();
+  if(restore)remainingMs=saved.remainingMs;
   hidePanel();
   home.hidden=true;area.hidden=false;
   main.classList.add('playing');GameUI.sync();
   statusBar();draw();
+  if(game.result==='next')showPanel('next');
   if(navigator.userActivation?.isActive)effects('move');
 }
 function selectLane(lane){
@@ -548,6 +555,10 @@ veil.oncancel=e=>{e.preventDefault();closeSubpanel()};
 const inProgress=()=>!!game&&(!game.result||game.result==='next')&&!!(game.wave||game.turn||queue.length||busy);
 GameUI.mount({
   sound:()=>sound,toggleSound:()=>document.querySelector('.sound').click(),
+  snapshot(){
+    if(!game)return;
+    return !game.result||game.result==='next'?{game,queue,remainingMs}:null
+  },
   id:'shift',dialog:veil.querySelector('.box'),home:()=>!game,ready:()=>!$('start').disabled,
   hero:()=>Club.heroes.indexOf(game?.hero??roster[chosen]),
   traits:()=>Club.perks.shift,

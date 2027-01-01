@@ -142,7 +142,6 @@ field.onpointerup=e=>{
   if(Math.max(Math.abs(x),Math.abs(y))<18)return;
   move(Math.abs(x)>Math.abs(y)?x>0?'right':'left':y>0?'down':'up')
 };
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 GameLoader.run(Art.ready,()=>{
   enabled=true;GameUI.sync();describe();Art.frame(state);
   if(state.end)overlay(state.end)

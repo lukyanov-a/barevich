@@ -181,7 +181,6 @@ new ResizeObserver(()=>{if(loaded){scene.resize();draw()}}).observe($('room'));
 function suspend(){if(loaded&&!dialog.open)GameUI.pause()}
 window.addEventListener('blur',suspend);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 GameUI.mount({
   toggleSound:()=>document.getElementById('sound').click(),
   id:'dishes',dialog,hero:()=>state?.hero??Club.load().hero,traits:()=>Club.perks.dishes,

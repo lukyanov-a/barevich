@@ -1,14 +1,9 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const prefsKey=globalThis.Club?.key('barevich.taps.1')??'barevich.taps.1';
-let prefs={level:0,sound:true,best:[0,0]};
-try{
-  const data=JSON.parse(localStorage.getItem(prefsKey));
-  if(data&&[0,1].includes(data.level)&&data.best?.length===2)prefs=data;
-}catch{}
+const prefs=Club.levelPrefs('taps');
 prefs.sound=Club.load().sound;
-function save(){try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch{}}
+function save(){Club.saveLevelPrefs('taps',prefs)}
 let context;
 function fx(type){
   if(!prefs.sound||!window.AudioContext)return;
@@ -47,7 +42,7 @@ function fit(){
   document.documentElement.style.setProperty('--zoom',scale);
 }
 window.addEventListener('resize',fit);soundUI();
-let mode='loading',selected=prefs.level,game,loaded=false,hover=-1,focus=-1;
+let mode='loading',selected=GameUI.launchMode('taps')??prefs.level,game,loaded=false,hover=-1,focus=-1;
 let chosen=Club.load().hero;
 let elapsed=0,previous=0,messageEnd=0,finishAt=0;
 const dialog=$('modal'),zones=[...$('zones').children];
@@ -83,10 +78,11 @@ function paint(){
   const fraction=elapsed/Pour.tickMs;
   Scene.draw(game,still?0:t,still||game.over?0:fraction,hover,focus,game.over?fraction:0,still);
 }
-function start(){
+function start(saved){
   if(!loaded)return;
   dialog.close();document.activeElement?.blur();
-  game=Pour.start(Boolean(selected),undefined,chosen);elapsed=0;previous=performance.now();
+  game=saved?.hero===chosen&&saved.hard===Boolean(selected)?saved:Pour.start(Boolean(selected),undefined,chosen);
+  elapsed=0;previous=performance.now();
   mode='play';hover=focus=-1;
   GameUI.sync();fit();$('help').hidden=false;
   status('Выбери кран, где льётся пиво',110);
@@ -260,15 +256,17 @@ window.addEventListener('blur',()=>{if(mode==='play')GameUI.pause()});
 const inProgress=()=>mode!=='result'&&!!game?.turn;
 GameUI.mount({
   sound:()=>prefs.sound,toggleSound:()=>$('sound').click(),
+  snapshot:()=>game?.over?null:game,
   id:'taps',dialog,ready:()=>loaded,pauseId:'stop',
   hero:()=>chosen,traits:()=>Club.perks.taps,
   settings:{label:'Выбрать режим',current:()=>selected,
-    options:()=>['До трёх кранов','Четыре крана'].map((text,i)=>[i?'Режим Б':'Режим А',text+' · Рекорд '+prefs.best[i]]),
+    options:()=>Catalog.find(c=>c.id==='taps').modes.options(prefs),
     apply:i=>{selected=prefs.level=i;save();start()}},
   freeze:()=>{pause();return mode==='pause'},resume,progress:inProgress,
   restart:start,prepareHero:Scene.load,change:i=>{chosen=i;start()}
 });
 GameLoader.run(Scene.load(),()=>{
-  loaded=true;start();
+  if(selected!==prefs.level){prefs.level=selected;save()}
+  loaded=true;start(Club.load().taps);
   requestAnimationFrame(frame)
 });

@@ -155,6 +155,16 @@ const GameUI=(()=>{
   let game,names,backAction,lineupKey;
   function mount(options){
     game=options;
+    if(game.snapshot)window.addEventListener('pagehide',()=>{
+      const snapshot=game.snapshot();
+      if(snapshot!==undefined)Club.checkpoint(snapshot?{[game.id]:snapshot}:{})
+    });
+    // При возврате по истории браузер может вернуть прежнюю страницу целиком.
+    window.addEventListener('pageshow',event=>{
+      if(!event.persisted)return;
+      Club.leaveGame(game.id);
+      location.reload()
+    });
     const sound=document.querySelector('#tools #sound');
     if(sound){
       const full=fullscreenButton();
@@ -310,6 +320,7 @@ const GameUI=(()=>{
     lineupKey=null;
     backAction=cancel;
     sheet.innerHTML='<h2 id="sheetTitle"></h2><p></p><div class="game-actions"></div>';
+    if(!sheet.isConnected)document.body.append(sheet);
     sheet.firstChild.textContent=heading;
     sheet.querySelector('p').textContent=description;
     if(!sheet.open)sheet.showModal();
@@ -322,7 +333,6 @@ const GameUI=(()=>{
     if(sheet.open)return;
     const fromField=game&&!document.querySelector('dialog[open]')&&!game.home?.();
     if(fromField&&!game.freeze())return;
-    if(!sheet.isConnected)document.body.append(sheet);
     const close=()=>{sheet.close();if(fromField)game.resume()};
     const group=show('Как играть','',close);
     const rules=document.createElement('div');
@@ -449,19 +459,38 @@ const GameUI=(()=>{
     const label=game.restartLabel||'Заново';
     confirmAction(game.restartLabel?label+'?':'Начать заново?','Текущая партия завершится.',label,()=>{menu?.close();game.restart()},()=>sheet.close())
   }
+  // Выбор обложки действует только на первый запуск в этой вкладке.
+  function launchMode(id){
+    const key=Club.key('barevich.launch.'+id);
+    // До успешной загрузки сохраняем выбор для кнопки повтора.
+    let value;
+    try{value=sessionStorage.getItem(key)}catch{}
+    if(value!=null){
+      window.addEventListener('barevich-ready',()=>{
+        try{sessionStorage.removeItem(key)}catch{}
+      },{once:true})
+    }else if(/^#mode=\d+$/.test(location.hash)){
+      value=location.hash.slice(6);
+      window.addEventListener('barevich-ready',()=>history.replaceState(null,'',location.href.split('#')[0]),{once:true})
+    }
+    const index=Number(value);
+    if(value!=null&&Number.isInteger(index)&&Catalog.find(c=>c.id===id).modes.options()[index])return index
+  }
   function settings(focus){
     const {label,current,options,apply}=game.settings;
+    modePicker(label,'При смене настройки партия начнётся заново.',options(),current(),(i,name)=>{
+      const start=()=>{if(sheet.open)sheet.close();menu.close();GameLoader.change(game.settings.prepare,i,apply)};
+      if(game.progress())confirmAction(name+'?','Текущая партия завершится.','Начать заново',start,()=>settings(i));
+      else start()
+    },focus)
+  }
+  function modePicker(label,note,options,active,select,focus){
     const cancel=()=>sheet.close();
-    const group=show(label,'При смене настройки партия начнётся заново.',cancel);
+    const group=show(label,note,cancel);
+    if(!note)group.previousElementSibling.hidden=true;
     group.classList.add('settings');
-    const active=current();
-    const items=options().map(([name,note],i)=>{
-      const option=button(name,()=>{
-        if(i===active)return cancel();
-        const start=()=>{if(sheet.open)sheet.close();menu.close();GameLoader.change(game.settings.prepare,i,apply)};
-        if(game.progress())confirmAction(name+'?','Текущая партия завершится.','Начать заново',start,()=>settings(i));
-        else start()
-      });
+    const items=options.map(([name,note],i)=>{
+      const option=button(name,()=>i===active?cancel():select(i,name));
       option.setAttribute('aria-pressed',String(i===active));
       const detail=document.createElement('small');
       detail.textContent=note;
@@ -671,5 +700,5 @@ const GameUI=(()=>{
     },true)
   }
   window.addEventListener('blur',()=>cancelGesture());
-  return {mount,freezeForRotation,choose,icon,fullscreenButton,result,help,score:data=>board.update(data),prompt:message=>board.prompt(message),pause:()=>menu.open(),settings,sync,say,aside,pick,actions,swipe,shelf,bindShelf,revealCover,roster,opponents,rivalFor,coasterPortrait,loadInterface,loadGuestReactions,reactionUrl,releaseReactions,get surpriseReady(){return loadReactions()},surprised,surprise}
+  return {mount,modePicker,launchMode,freezeForRotation,choose,icon,fullscreenButton,result,help,score:data=>board.update(data),prompt:message=>board.prompt(message),pause:()=>menu.open(),settings,sync,say,aside,pick,actions,swipe,shelf,bindShelf,revealCover,roster,opponents,rivalFor,coasterPortrait,loadInterface,loadGuestReactions,reactionUrl,releaseReactions,get surpriseReady(){return loadReactions()},surprised,surprise}
 })();

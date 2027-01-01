@@ -1,14 +1,9 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const prefsKey=globalThis.Club?.key('barevich.maze.1')??'barevich.maze.1';
-let prefs={level:0,sound:true,best:[0,0,0],stars:[0,0,0]};
-try{
-  const data=JSON.parse(localStorage.getItem(prefsKey));
-  if(data&&[0,1,2].includes(data.level)&&data.best?.length===3&&data.stars?.length===3)prefs=data;
-}catch{}
+const prefs=Club.levelPrefs('maze');
 prefs.sound=Club.load().sound;
-function save(){try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch{}}
+function save(){Club.saveLevelPrefs('maze',prefs)}
 let context;
 function fx(type){
   if(!prefs.sound||!window.AudioContext)return;
@@ -33,7 +28,7 @@ function fit(){
   Art.resize();
 }
 new ResizeObserver(()=>{if(loaded){fit();draw(performance.now())}}).observe($('bar'));
-let selected=prefs.level,mode='loading',state,dialog=$('modal'),loaded=false;
+let selected=GameUI.launchMode('maze')??prefs.level,mode='loading',state,dialog=$('modal'),loaded=false;
 let message='';
 let popup=null,motion=null,route=[],hover=[],buffer=[],pressed=[],aim=-1,lastAction=0;
 const keys={ArrowUp:-15,KeyW:-15,ArrowDown:15,KeyS:15,ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1};
@@ -44,7 +39,7 @@ function close(){
   if(dialog.open)dialog.close();
   document.activeElement?.blur();clear();
 }
-function start(i){
+function start(i,saved){
   if(!loaded)return;
   close();popup=null;selected=i;state=Maze.init(i);
   const player=globalThis.Club?.load();
@@ -52,6 +47,7 @@ function start(i){
   if(player)state.driftPeriod=Math.max(5,12-Club.count(player));
   if(state.hero===1)state.shield=10;
   if(state.hero===3)state.stock=1;
+  if(saved?.index===i&&saved.hero===state.hero)state=saved;
   mode='play';motion=null;lastCall=-Infinity;
   prefs.level=i;save();
   GameUI.sync();Art.prepare(state);
@@ -324,10 +320,11 @@ function frame(t){
 const inProgress=()=>mode!=='result'&&!!state?.turn;
 GameUI.mount({
   sound:()=>prefs.sound,toggleSound,
+  snapshot:()=>state?.end?null:state,
   id:'maze',dialog,ready:()=>loaded,pauseId:'stop',
   hero:()=>state?.hero??Club.load().hero,traits:()=>Club.perks.maze,
   settings:{label:'Выбрать зал',current:()=>selected,apply:start,
-    options:()=>Maze.rooms.map(({name},i)=>[name,'★'.repeat(prefs.stars[i])+'☆'.repeat(3-prefs.stars[i])+' · Рекорд '+prefs.best[i]])},
+    options:()=>Catalog.find(c=>c.id==='maze').modes.options(prefs)},
   ruleIcon(row,key){
     const canvas=document.createElement('canvas');canvas.width=68;canvas.height=66;
     Art.icon(canvas.getContext('2d'),key,34,60,55);
@@ -337,6 +334,6 @@ GameUI.mount({
   restart:()=>start(selected),prepareHero:Art.loadHero,change:()=>start(selected)
 });
 GameLoader.run(Art.load(),()=>{
-  loaded=true;start(selected);
+  loaded=true;start(selected,Club.load().maze);
   requestAnimationFrame(frame)
 });
