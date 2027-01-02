@@ -10,13 +10,15 @@ const CashShift=(()=>{
     'Вова':{...unsure,label:'Нерешительный'},'Гостья':{...regular,label:'Обычная'},
     'Толя':kind,'Байкер':rush,'Серёжа':regular,'Гостья в фиолетовом':unsure
   };
-  function create(goods,quick,random=Math.random){
+  function create(goods,quick,hero,random=Math.random){
     const categories=Object.keys(goods);
     const pick=list=>list[Math.floor(random()*list.length)];
     function draw(list){return list.splice(Math.floor(random()*list.length),1)[0]}
-    const queue=guests.slice(1);
+    // У стойки девять гостей. Первый возвращается за десятым заказом.
+    const first=hero==='Виталя'?'Толя':'Виталя';
+    const queue=guests.filter(name=>name!==hero&&name!==first);
     const orders=sizes.map((size,index)=>{
-      const guest=index?draw(queue):guests[0];
+      const guest=index&&queue.length?draw(queue):first;
       // Сначала быстрые клавиши, затем основное меню и дальние страницы.
       const groups=categories.slice(0,index<4?4:index<6?6:categories.length);
       const pool=groups.flatMap(group=>goods[group].map(([name])=>name));
@@ -42,12 +44,19 @@ const CashShift=(()=>{
   function fresh(){
     return {elapsed:0,mistake:false,added:false,edits:[]}
   }
-  function upgrade(s){
+  function upgrade(s,hero){
     // До таймера все прошедшие гости были обслужены.
     s.index??=s.served;
     s.elapsed??=0;
     s.edits??=s.added?[s.orders[s.index].items.length-1]:[];
-    for(const t of s.orders)t.events??=t.extra?[{kind:'add',after:1}]:[]
+    for(const [i,t] of s.orders.entries()){
+      t.events??=t.extra?[{kind:'add',after:1}]:[];
+      if(t.guest!==hero)continue;
+      // В старой смене сохраняем чек, события и исходный лимит времени.
+      const available=guests.filter(name=>name!==hero&&name!==s.orders[i-1]?.guest&&name!==s.orders[i+1]?.guest);
+      t.seconds??=traits[hero].seconds;
+      t.guest=available.find(name=>traits[name].seconds===t.seconds)??available[0]
+    }
   }
   function wanted(s){
     const {items,extra}=s.orders[s.index];
@@ -56,7 +65,7 @@ const CashShift=(()=>{
   function limit(s){
     const t=s.orders[s.index];
     const initial=t.items.length-Number(t.extra);
-    return 1000*(traits[t.guest].seconds+5*(initial+s.edits.length))
+    return 1000*((t.seconds??traits[t.guest].seconds)+5*(initial+s.edits.length))
   }
   function mood(s){
     return s.mistake?4:Math.min(4,Math.floor(5*s.elapsed/limit(s)))

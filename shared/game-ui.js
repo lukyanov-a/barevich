@@ -548,7 +548,8 @@ const GameUI=(()=>{
     rail.prepend(back);
     const submit=button('',()=>current===active?cancel():select(current),'pickHero');
     details.append(submit);
-    const games=[Catalog.find(g=>g.id===gameId),...Catalog.filter(g=>g.id!==gameId)];
+    // Сначала выбранная игра и новинка, затем остальные в порядке каталога.
+    const games=[...new Set([Catalog.find(g=>g.id===gameId),Catalog.at(-1),...Catalog])];
     for(const {thumb,name} of games){
       const line=document.createElement('div');
       line.innerHTML='<img alt="" draggable="false"><div><b></b><span></span></div>';

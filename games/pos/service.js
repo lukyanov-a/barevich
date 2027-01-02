@@ -15,6 +15,7 @@ function seat(name){
   $('trait').textContent=CashShift.traits[name].label;
   const portrait=portraits.guest;
   $('guest').setAttribute('aria-label','Заказ гостя · '+name);
+  $('art').hidden=!!portrait;
   $('art').alt=portrait?'':'Виталя за стойкой';
   $('visitor').hidden=!portrait;
   if(portrait){
@@ -143,7 +144,8 @@ function step(name){
     notice('Проверь чек и нажми «Оплата»')
   }
   if(order.size>=request.length&&shift.index+1<shift.orders.length){
-    GameLoader.prefetch([guestUrl(shift.orders[shift.index+1].guest)])
+    const next=shift.orders[shift.index+1].guest;
+    GameLoader.prefetch(next==='Виталя'?[]:[guestUrl(next)])
   }
   hud()
 }
@@ -211,8 +213,9 @@ function newShift(){
   GameLoader.prefetch([]);
   paused=false;finished=false;
   dialog.classList.remove('has-result');
-  shift=CashShift.create(goods,quick);
-  serve()
+  $('art').hidden=$('visitor').hidden=true;
+  shift=CashShift.create(goods,quick,Club.heroes[Club.load().hero]);
+  return serve()
 }
 $('pay').onclick=()=>{
   if(finished||changing||blocked||!order.size)return;
@@ -246,9 +249,9 @@ GameUI.mount({
   progress:()=>!finished&&!!(shift.index||order.size||shift.mistake)
 });
 GameLoader.run(GameLoader.decode($('art')),()=>{
-  const saved=Club.resume(Club.load(),'pos');
+  const profile=Club.load(),saved=Club.resume(profile,'pos');
   if(!saved)return newShift();
   shift=saved.shift;
-  CashShift.upgrade(shift);
+  CashShift.upgrade(shift,Club.heroes[profile.hero]);
   return serve(saved.till)
 });
