@@ -22,6 +22,7 @@ const Scoreboard=(()=>{
     if(heartImage().naturalWidth)ctx.drawImage(heart,x+width/2-size/2,y-size/2,size,size)
   }
   const symbols={
+    receipt:'M5 2l3 2 4-2 4 2 3-2v20l-3-2-4 2-4-2-3 2zM9 9h6M9 14h6',
     goal:'M12 21a9 9 0 1 1 9-9 M12 17a5 5 0 1 1 5-5 M12 12 21 3 M16 8V4l3-3v4h4l-3 3z',
     beer:'M4 7h13v13H4z M17 9h3q2 0 2 2v4q0 2-2 2h-3 M8 10v7m5-7v7 M4 7a2 2 0 0 1 1-4q2-3 5-1 4-2 5 1a2 2 0 0 1 2 4',
     bottle:'M9 2h6m-5 0v5l-3 4v10h10V11l-3-4V2 M7 12h10M7 18h10',
@@ -72,7 +73,7 @@ const Scoreboard=(()=>{
       const id=game.hero(),name=Club.heroes[id];
       match.hidden=game.ready?.()===false||!!game.home?.();
       skill.hidden=!match.hidden;
-      text(skill,name+' · '+game.traits()[id]);
+      text(skill,game.traits?name+' · '+game.traits()[id]:name);
       text(playerName,name);
       left.firstChild.replaceChildren(portrait(id))
     }

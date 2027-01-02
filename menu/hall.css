@@ -217,3 +217,11 @@ main:has(#hall:not([hidden])){
   .pitch:has(#previewMode) p{display:none}
   .pitch:has(#previewMode) h1{margin-bottom:8px}
 }
+
+/* Название уже есть на вывеске. Оставляем заголовок доступным для чтения с экрана. */
+.artwork.pos{top:calc(var(--top) + var(--control) + 4px);background-size:contain;background-repeat:no-repeat;background-position:center top}
+.artwork.pos::after{background:linear-gradient(transparent 46%,#0e090ad9 85%,#0e090a)}
+.artwork.pos+.pitch{align-self:end}
+.artwork.pos+.pitch h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.artwork.pos+.pitch p{max-width:22em}
+.cover.pos img{object-position:right top}

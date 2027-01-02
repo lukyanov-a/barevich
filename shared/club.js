@@ -1,6 +1,8 @@
 'use strict';
 // У всех игр один игрок. Смена персонажа сохраняет общий прогресс.
 const Club=(()=>{
+  // Прототип может показать героя без миграции профиля и сброса партии сборника.
+  const readOnly=globalThis.document?.currentScript?.dataset?.readonly!=null;
   let persistent=true;
   const memory=new Map();
   function read(k,d){
@@ -8,6 +10,7 @@ const Club=(()=>{
     catch{persistent=false;return memory.get(k)??d}
   }
   function write(k,v){
+    if(readOnly)return;
     memory.set(k,v);
     try{localStorage.setItem(k,JSON.stringify(v))}catch{persistent=false}
   }
@@ -63,6 +66,7 @@ const Club=(()=>{
   const slideStats=[[100,100,100],[96,112,88],[104,92,108],[98,104,96],
     [94,88,112],[102,108,92],[106,96,104]].map(([power,accuracy,control])=>({power,accuracy,control}));
   const perks={
+    pos:heroes.map(()=>'Каждая новая просьба гостя даёт ещё 5 секунд.'),
     stock:['+10 ходов на старте','+2 хода за заказ','+25 очков за заказ','Каждая десятая плитка движется бесплатно',
       'Видит сразу пять заказов','+3 хода за выдачу за 5 ходов или меньше','+100 очков за каждый третий заказ'].map(t=>'Выдача · '+t),
     scan:heroes.map(()=>'Каждый напиток возвращает одну потраченную попытку.'),
@@ -102,7 +106,7 @@ const Club=(()=>{
     return active
   }
   // Старые версии записывали поле и уровни в постоянный профиль.
-  if(!profile){
+  if(!profile&&!readOnly){
     const player=read(id,{});
     if(Object.keys(takeRound(player)).length)write(id,player);
     // Вкладка хранит партию только для перезагрузки той же страницы.
@@ -114,7 +118,7 @@ const Club=(()=>{
     }catch{}
   }
   function checkpoint(active){
-    if(exited||profile)return;
+    if(exited||profile||readOnly)return;
     round=JSON.stringify(active);
     try{
       if(round==='{}')sessionStorage.removeItem(roundKey);
@@ -134,7 +138,7 @@ const Club=(()=>{
     write(id,player)
   }
   function leaveGame(gameId){
-    if(!Object.hasOwn(perks,gameId))return;
+    if(readOnly||!Object.hasOwn(perks,gameId))return;
     // Поздний pagehide уже не должен вернуть партию.
     exited=true;
     const active=JSON.parse(round);

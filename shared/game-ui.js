@@ -39,7 +39,7 @@ const GameUI=(()=>{
   }
   const avatar=i=>new URL('../assets/avatars/'+Club.heroes[i]+'.webp',root);
   function loadInterface(){
-    const assets=[GameLoader.preload(avatar(Club.load().hero))];
+    const assets=[portraitImage?GameLoader.decode(portraitImage):GameLoader.preload(avatar(Club.load().hero))];
     if(GameLoader.home||document.querySelector('link[href$="/bar-controls.css"]')){
       const wall=GameLoader.home||document.querySelector('#stage.bar-sides')?'tapBar':'wall';
       assets.push(GameLoader.preload(new URL('../assets/pub/'+wall+'.webp',root)))
@@ -151,8 +151,32 @@ const GameUI=(()=>{
   sheet.className='game-panel';
   sheet.setAttribute('aria-labelledby','sheetTitle');
   const [back,title]=bar.children;
-  let menu,board;
+  let menu,board,portraitImage;
   let game,names,backAction,lineupKey;
+  function mountBar({host,status},portrait=coasterPortrait){
+    names=Club.heroes;
+    if(!host)document.body.classList.add('with-nav');
+    (host??document.body).prepend(bar);
+    bar.onpointerdown=e=>{if(e.target.closest('button'))e.preventDefault()};
+    if(!status)board=Scoreboard.create(portrait);
+    bar.replaceChildren(back,status??board.status,title)
+  }
+  // Без реакций дуэли достаточно одного изображения для загрузчика и табло.
+  function staticPortrait(id){
+    const image=new Image();
+    image.className='portrait';
+    image.alt='';
+    image.src=avatar(id);
+    portraitImage=image;
+    return image
+  }
+  // Для прототипов вне каталога. Пауза и выход остаются у прототипа.
+  function mountScoreboard(openMenu){
+    const hero=Club.load().hero;
+    mountBar({},staticPortrait);
+    board.sync({hero:()=>hero});
+    back.onclick=openMenu
+  }
   function mount(options){
     game=options;
     if(game.snapshot)window.addEventListener('pagehide',()=>{
@@ -170,18 +194,10 @@ const GameUI=(()=>{
       const full=fullscreenButton();
       if(full){full.classList.add('round');sound.after(full)}
     }
-    names=Club.heroes;
-    if(game.host)game.host.prepend(bar);
-    else{
-      document.body.classList.add('with-nav');
-      document.body.prepend(bar)
-    }
+    mountBar(game,game.staticPortrait?staticPortrait:coasterPortrait);
     document.body.append(sheet);
-    bar.onpointerdown=e=>{if(e.target.closest('button'))e.preventDefault()};
     const card=Catalog.find(item=>item.id===game.id);
     document.title=card.name+' · Баревич';
-    if(!game.status)board=Scoreboard.create(coasterPortrait);
-    bar.replaceChildren(back,game.status??board.status,title);
     menu=GameMenu.create(game,card,{choose,settings,restart,help:()=>help(),exit:leave,cancelGesture:()=>cancelGesture()});
     back.onclick=menu.open
     game.dialog.classList.add('game-panel');
@@ -700,5 +716,5 @@ const GameUI=(()=>{
     },true)
   }
   window.addEventListener('blur',()=>cancelGesture());
-  return {mount,modePicker,launchMode,freezeForRotation,choose,icon,fullscreenButton,result,help,score:data=>board.update(data),prompt:message=>board.prompt(message),pause:()=>menu.open(),settings,sync,say,aside,pick,actions,swipe,shelf,bindShelf,revealCover,roster,opponents,rivalFor,coasterPortrait,loadInterface,loadGuestReactions,reactionUrl,releaseReactions,get surpriseReady(){return loadReactions()},surprised,surprise}
+  return {mount,mountScoreboard,modePicker,launchMode,freezeForRotation,choose,icon,fullscreenButton,result,help,score:data=>board.update(data),prompt:message=>board.prompt(message),pause:()=>menu.open(),settings,sync,say,aside,pick,actions,swipe,shelf,bindShelf,revealCover,roster,opponents,rivalFor,coasterPortrait,loadInterface,loadGuestReactions,reactionUrl,releaseReactions,get surpriseReady(){return loadReactions()},surprised,surprise}
 })();

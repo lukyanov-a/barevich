@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="../../assets/icons/180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Баревич">
+<meta name="theme-color" content="#100b08">
+<title>Пробивай давай! · Баревич</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../shared/game-ui.css">
+<link rel="stylesheet" href="../../shared/pause.css">
+<link rel="stylesheet" href="../../shared/scoreboard.css">
+<link rel="stylesheet" href="../../shared/loading.css">
+<body data-metrika="116358983">
+<noscript><div><img src="https://mc.yandex.ru/watch/116358983" style="position:absolute; left:-9999px;" alt=""></div></noscript>
+<script src="../../shared/loading.js"></script>
+<script src="../../shared/pwa.js"></script>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M2 11l10-9 10 9M5 9v12h5v-7h4v7h5V9"/></symbol>
+  <symbol id="bin" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol id="bill" viewBox="0 0 24 24"><path d="M5 2l3 2 4-2 4 2 3-2v20l-3-2-4 2-4-2-3 2zM9 9h6M9 14h6"/></symbol>
+  <symbol id="card" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="3"/><path d="M2 9h20M6 15h4"/></symbol>
+</svg>
+<div id="scene">
+  <div id="status">
+    <span id="gratuity">Чаевые <b id="tips"></b></span>
+    <span id="clock" role="timer" aria-label="Осталось времени" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="13" r="9"/><path d="M9 2h6m-3 6v5l3 2"/></svg><b id="seconds"></b></span>
+    <span id="hint" role="status"></span>
+  </div>
+  <aside id="guest" aria-label="Заказ Витали">
+    <div id="speech">
+      <em id="phrase">Можно мне…</em>
+      <ul id="request" aria-live="polite"></ul>
+    </div>
+    <div id="portrait"><img id="art" src="till.webp" alt="Виталя за стойкой"><div id="visitor" hidden></div>
+      <div id="temper" hidden><span id="trait"></span><span id="patience" role="meter" aria-label="Терпение" aria-valuemin="0" aria-valuemax="100"><i></i></span></div>
+    </div>
+  </aside>
+  <main>
+    <div class="screen" id="screen">
+      <section id="catalog" aria-label="Каталог">
+        <nav>
+          <button id="catalogBack" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M11 4l-8 8 8 8M3 12h18"/></svg></button>
+          <h2 id="title"></h2>
+          <button id="root" aria-label="Главное меню"><svg><use href="#home"/></svg><span>Главное меню</span></button>
+        </nav>
+        <div id="keys"></div>
+        <div id="pager">
+          <button id="prev" aria-label="Предыдущая страница"><svg><use href="#arrow"/></svg></button>
+          <output id="counter"></output>
+          <button id="next" aria-label="Следующая страница"><svg><use href="#arrow"/></svg></button>
+          <button id="receipt" aria-controls="drawer" aria-expanded="false">
+            <svg aria-hidden="true"><use href="#bill"/></svg>Чек
+            <span id="units"></span>
+            <strong id="total" aria-live="polite"></strong>
+          </button>
+        </div>
+      </section>
+      <div id="drawer" inert>
+        <section id="order" aria-label="Текущий чек">
+          <h2><svg aria-hidden="true"><use href="#bill"/></svg>Чек <small id="positions"></small><strong id="subtotal"></strong>
+            <button id="close" aria-label="Закрыть чек"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+          </h2>
+          <div id="lines" aria-label="Позиции чека"></div>
+          <div id="edit">
+            <button id="minus" aria-label="Уменьшить количество">−</button>
+            <output id="quantity"></output>
+            <button id="plus" aria-label="Увеличить количество">+</button>
+            <button id="remove" aria-label="Удалить позицию"><svg><use href="#bin"/></svg></button>
+            <button id="pay"><svg><use href="#card"/></svg>Оплата</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+<dialog id="panel" aria-labelledby="dialogTitle">
+  <div class="game-info"><h1 id="dialogTitle"></h1><p id="message"></p></div>
+  <div id="choices"></div>
+</dialog>
+<script src="../../assets/characters/catalog.js"></script>
+<script src="../../menu/catalog.js"></script>
+<script src="../../shared/club.js"></script>
+<script src="../../shared/pause.js"></script>
+<script src="../../shared/scoreboard.js"></script>
+<script src="products.js"></script>
+<script src="shift.js"></script>
+<script src="terminal.js"></script>
+<script src="../../shared/game-ui.js"></script>
+<script src="../../shared/guest-sprites.js"></script>
+<script src="service.js"></script>
+</body>
+</html>
